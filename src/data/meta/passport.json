@@ -1,0 +1,16 @@
+{
+  "_about": "The Longlight Passport (https://longlight.games/passport): the button on the Credits screen and the stamp's words. src/ui/career/passport.ts builds the stamp. Labels up to 32 characters, the headline up to 60.",
+  "button": "Add to Longlight Passport",
+  "note": "Puts your club's best numbers (seasons, titles, best finish, ground size) on the Longlight Passport with the studio's other games. Opens longlight.games in a new tab.",
+  "noCareer": "Start a career first, then your numbers can go on the Passport.",
+  "failed": "The Passport could not be opened in a new tab.",
+  "headline": "Season {season}",
+  "labels": {
+    "seasons": "Seasons finished",
+    "championships": "Championships",
+    "shields": "League shields",
+    "best_finish": "Best league finish",
+    "capacity": "Ground capacity",
+    "weeks": "Weeks in charge"
+  }
+}
