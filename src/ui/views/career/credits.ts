@@ -6,6 +6,7 @@ import CREDITS from '../../../data/meta/credits.json';
 import { each, esc } from '../../html';
 import { longlightMark } from '../../brand';
 import { GAME_VERSION } from '../../career/report';
+import { passportButtonHtml } from '../../career/passport';
 
 /** Turns `code` in a note into <code> (the only markup the notes use). */
 function noteHtml(text: string): string {
@@ -26,6 +27,7 @@ export function renderCredits(): string {
       ${longlightMark()}
       <p class="brand-caps">${esc(CREDITS.studio)}</p>
       <p class="muted small">Season Ticket, version ${esc(GAME_VERSION)}. Every club, player, place and sponsor in the game is made up.</p>
+      ${passportButtonHtml()}
     </section>
     <section class="card">
       <h2 class="card-title">What the game sends</h2>

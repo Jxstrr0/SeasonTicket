@@ -87,6 +87,7 @@ import { renderGameOver, renderSaveCode } from '../views/career/saves';
 import { renderHelp, renderTip } from '../views/career/help';
 import { renderContact, renderWhatsNew } from '../views/career/contact';
 import { renderCredits } from '../views/career/credits';
+import { openCareerPassport, syncPassport } from './passport';
 import { renderSettings } from '../views/career/settings';
 import { buildReport, deviceSummary } from './report';
 import { checkStorage, deliverBackupFile, lastBackupText, loadLastBackup, needsBackupReminder, noteBackup, readBackupFile, requestPersist, storageLine, storageState } from './saveSafety';
@@ -405,6 +406,8 @@ export class CareerApp {
     }
     const ok = saveCareer(this.career);
     if (ok) this.savedSeen = savedMark();
+    // The Longlight Passport stamp follows every save (a per-device key, never part of the save).
+    if (ok) syncPassport(this.career);
     if (ok) this.refreshSummary();
     // Now there is a career worth keeping: ask the browser not to clear it (once per page load).
     if (ok) void requestPersist();
@@ -998,6 +1001,15 @@ export class CareerApp {
         ui.menuOpen = false;
         ui.flash = { kind: 'ok', text: 'Tips will show again as you go.' };
         return this.render();
+      case 'passport': {
+        // Straight from the tap: a browser only opens a new tab from one.
+        const problem = openCareerPassport(this.career);
+        if (problem) {
+          ui.flash = { kind: 'error', text: problem };
+          return this.render();
+        }
+        return;
+      }
       case 'help':
       case 'contact':
       case 'whats-new':
