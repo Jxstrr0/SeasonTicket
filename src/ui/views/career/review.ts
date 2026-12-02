@@ -3,7 +3,7 @@ import { ledgerTotals, money, userBooks, userTeam, type Career, type SeasonHisto
 import { renderPlayoffs } from '../bracket';
 import { renderSummary } from '../summary';
 import { renderTable } from '../table';
-import { cls, each, esc } from '../../html';
+import { cls, each, esc, num } from '../../html';
 import { renderCrest } from './crest';
 
 const PLAYOFF_TEXT: Record<SeasonHistoryEntry['playoff'], string> = {
@@ -18,7 +18,7 @@ const PLAYOFF_TEXT: Record<SeasonHistoryEntry['playoff'], string> = {
 function ordinal(n: number): string {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
-  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
+  return `${num(n)}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
 }
 
 export function renderHistory(history: readonly SeasonHistoryEntry[]): string {
@@ -28,12 +28,12 @@ export function renderHistory(history: readonly SeasonHistoryEntry[]): string {
     <div class="scroll-x"><table class="data-table">
       <thead><tr><th>Season</th><th class="num">Pos</th><th class="num">Pts</th><th>Playoffs</th><th class="num">Profit</th><th>Top scorer</th></tr></thead>
       <tbody>${each(history.slice().reverse(), (h) => `<tr>
-        <td>${h.season}</td>
+        <td>${num(h.season)}</td>
         <td class="num">${ordinal(h.position)}</td>
-        <td class="num">${h.points}</td>
+        <td class="num">${num(h.points)}</td>
         <td>${esc(PLAYOFF_TEXT[h.playoff])}</td>
         <td class="${cls('num', h.profit < 0 && 'negative')}">${esc(money(h.profit))}</td>
-        <td>${h.topScorer ? `${esc(h.topScorer.name)} (${h.topScorer.goals})` : '-'}</td>
+        <td>${h.topScorer ? `${esc(h.topScorer.name)} (${num(h.topScorer.goals)})` : '-'}</td>
       </tr>`)}</tbody>
     </table></div>
   </section>`;

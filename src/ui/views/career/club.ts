@@ -22,7 +22,7 @@ import {
   temperamentLabel,
 } from '../../../sim/career';
 import { STAFF_ROLES, type StaffMember, type StaffRole } from '../../../sim/types';
-import { cls, each, esc } from '../../html';
+import { cls, each, esc, num } from '../../html';
 import type { UiState } from '../../career/state';
 import { confirmButton, ownerFeeling, renderOngoing, rivalPill } from './parts';
 import { kit, team } from '../../format';
@@ -57,7 +57,7 @@ function renderTickets(career: Career): string {
     </dl>
     <p class="muted small">${esc(hint)} A typical home gate at a fair price is about ${esc(money(gate))}.</p>
     <form data-form="ticket" class="inline-form">
-      <label class="small">New price ($)<input class="field small-field" type="number" name="price" inputmode="decimal" min="${t.minPrice}" max="${t.maxPrice}" step="any" value="${books.ticketPrice}"></label>
+      <label class="small">New price ($)<input class="field small-field" type="number" name="price" inputmode="decimal" min="${num(t.minPrice)}" max="${num(t.maxPrice)}" step="any" value="${num(books.ticketPrice)}"></label>
       <button type="submit" class="btn-secondary">Set price</button>
     </form>
   </section>`;
@@ -67,20 +67,20 @@ function renderSponsor(career: Career, ui: UiState): string {
   const books = userBooks(career);
   const deal = books.sponsor;
   const sponsor = deal
-    ? `<p>${esc(deal.brand)} pays <strong>${esc(money(deal.perSeason))}</strong> a season · ${deal.yearsLeft} season${deal.yearsLeft === 1 ? '' : 's'} left.</p>`
+    ? `<p>${esc(deal.brand)} pays <strong>${esc(money(deal.perSeason))}</strong> a season · ${num(deal.yearsLeft)} season${deal.yearsLeft === 1 ? '' : 's'} left.</p>`
     : career.sponsorOffers.length
       ? `<p class="muted small">Pick one. If you haven't chosen by kick-off, the best offer is signed for you.</p>
         <ul class="deal-list">${each(career.sponsorOffers, (o, i) => `<li class="deal-row">
-          <div><strong>${esc(o.brand)}</strong><div class="small">${esc(money(o.perSeason))} a season for ${o.years} season${o.years === 1 ? '' : 's'}</div></div>
+          <div><strong>${esc(o.brand)}</strong><div class="small">${esc(money(o.perSeason))} a season for ${num(o.years)} season${o.years === 1 ? '' : 's'}</div></div>
           <button type="button" class="btn-secondary" data-action="accept-sponsor" data-index="${i}">Sign</button>
         </li>`)}</ul>`
       : '<p class="muted small">No offers right now. New ones arrive in the off-season.</p>';
   const naming = books.namingRights;
   const offer = namingRightsOffer(career);
   const namingBody = naming
-    ? `<p>${esc(naming.brand)} has the name for ${naming.yearsLeft} more season${naming.yearsLeft === 1 ? '' : 's'}. It goes back to the ${esc(naming.originalName)} after that.</p>`
+    ? `<p>${esc(naming.brand)} has the name for ${num(naming.yearsLeft)} more season${naming.yearsLeft === 1 ? '' : 's'}. It goes back to the ${esc(naming.originalName)} after that.</p>`
     : offer
-      ? `<p class="small">${esc(offer.brand)} will pay <strong>${esc(money(offer.fee))}</strong> up front to rename the ground for ${offer.years} seasons. Fans won't love it (mood -${Math.round(C.namingRights.fanMoodHit * 100)}%).</p>
+      ? `<p class="small">${esc(offer.brand)} will pay <strong>${esc(money(offer.fee))}</strong> up front to rename the ground for ${num(offer.years)} seasons. Fans won't love it (mood -${Math.round(C.namingRights.fanMoodHit * 100)}%).</p>
         <div class="row-actions">${confirmButton(ui, 'sell-naming', 'offer', 'Sell the name')}</div>`
       : '';
   return `<section class="card">
@@ -112,7 +112,7 @@ function renderAcademy(career: Career, ui: UiState): string {
 }
 
 function staffLine(m: StaffMember): string {
-  return `<span class="small muted">Rated <strong>${m.rating}</strong> · age ${m.age} · ${esc(money(m.contract.wage))}/yr · ${m.contract.years} yr${m.contract.years === 1 ? '' : 's'}</span>`;
+  return `<span class="small muted">Rated <strong>${num(m.rating)}</strong> · age ${num(m.age)} · ${esc(money(m.contract.wage))}/yr · ${num(m.contract.years)} yr${m.contract.years === 1 ? '' : 's'}</span>`;
 }
 
 function renderRole(career: Career, ui: UiState, role: StaffRole): string {

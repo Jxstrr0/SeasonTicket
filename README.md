@@ -22,6 +22,7 @@ Launched: version 1.0.0 on 2026-10-19. All seven build stages are in:
 - 1.1.2.0: a **Settings** button on the title screen (graphics, sound, tips) that works with no career; the in-career menu splits into Career and Settings.
 - 1.1.2.1: the build uses a relative base, so the same game works at any address.
 - 1.1.2.2: the game moved to its own address, https://seasonticket.longlight.games/; the link preview and the feedback link point at the new addresses.
+- 1.3.0.1: save codes from other people are checked more closely, and the built page carries a page policy (`scripts/page-policy.mjs`, run by `npm run build`) that refuses any script that isn't the game's own. If the game ever needs something from a new outside address, add it there or the browser will block it.
 
 The version and the What's new list live in `src/data/meta/version.json`. Versions have four numbers, `x.x.x.x` = Major.Minor.Patch.Build (Build is a republish), like every Longlight game. `package.json` keeps three numbers because npm needs that.
 

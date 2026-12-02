@@ -1,6 +1,6 @@
 /** Deadline day (Stage 6.6): the war room screen and its card on Home. */
 import { deadlineView, money, openDeadline, type Career, type DeadlineCallView, type DeadlineKind, type DeadlineView } from '../../../sim/career';
-import { cls, each, esc } from '../../html';
+import { cls, each, esc, num } from '../../html';
 import type { UiState } from '../../career/state';
 import { renderFlash } from './hub';
 import { confirmButton } from './parts';
@@ -26,7 +26,7 @@ function windowName(v: DeadlineView): string {
 
 function leftText(v: DeadlineView): string {
   if (v.closed) return 'The window has shut.';
-  return `${v.hoursLeft} hour${v.hoursLeft === 1 ? '' : 's'} until the window shuts at ${v.endHour}:00.`;
+  return `${num(v.hoursLeft)} hour${v.hoursLeft === 1 ? '' : 's'} until the window shuts at ${num(v.endHour)}:00.`;
 }
 
 function renderCall(c: DeadlineCallView): string {
@@ -36,7 +36,7 @@ function renderCall(c: DeadlineCallView): string {
     <div class="war-call-top">
       <span class="${cls('pill', open ? 'pill-decision' : 'pill-muted')}">${esc(KIND_LABELS[c.kind])}</span>
       <span class="small muted">${esc(c.time)}</span>
-      ${open ? `<span class="${cls('small', hurry ? 'war-hurry' : 'muted')}">${hurry ? 'Answer before the clock moves' : `${c.hoursLeft} hours to answer`}</span>` : `<span class="small muted">${esc(STATUS_LABELS[c.status])}${c.byStaff ? ' · staff' : ''}</span>`}
+      ${open ? `<span class="${cls('small', hurry ? 'war-hurry' : 'muted')}">${hurry ? 'Answer before the clock moves' : `${num(c.hoursLeft)} hours to answer`}</span>` : `<span class="small muted">${esc(STATUS_LABELS[c.status])}${c.byStaff ? ' · staff' : ''}</span>`}
     </div>
     <div class="card-title">${esc(c.title)}</div>
     ${open ? `<p>${esc(c.text)}</p>` : ''}
@@ -54,7 +54,7 @@ function renderBoard(v: DeadlineView): string {
       <div><dt>Cash</dt><dd class="${cls(b.cash < 0 && 'negative')}">${esc(money(b.cash))}</dd></div>
       ${b.maxFee < b.cash ? `<div><dt>Most you can pay</dt><dd>${esc(money(b.maxFee))}</dd></div>` : ''}
       <div><dt>Wage room</dt><dd class="${cls(b.wageRoom < 0 && 'negative')}">${esc(b.wageRoom < 0 ? `${money(-b.wageRoom)} over the cap` : money(b.wageRoom))}</dd></div>
-      <div><dt>Squad</dt><dd>${b.squad} of ${b.maxSquad}</dd></div>
+      <div><dt>Squad</dt><dd>${num(b.squad)} of ${num(b.maxSquad)}</dd></div>
     </dl>
     <div class="war-board-cols">
       <div><div class="small muted">In</div>${list(b.ins)}</div>
@@ -104,7 +104,7 @@ export function renderDeadlineCard(career: Career): string {
   const waiting = v.calls.filter((c) => c.status === 'open').length;
   return `<section class="card war-card">
     <div class="card-title">Deadline day · ${esc(v.time)}</div>
-    <p>${waiting ? `${waiting} call${waiting === 1 ? '' : 's'} on hold.` : 'The phones are quiet for now.'} The window shuts at ${v.endHour}:00. Calls you leave go to the staff when the week is played.</p>
+    <p>${waiting ? `${waiting} call${waiting === 1 ? '' : 's'} on hold.` : 'The phones are quiet for now.'} The window shuts at ${num(v.endHour)}:00. Calls you leave go to the staff when the week is played.</p>
     <div class="row-actions"><button type="button" data-action="war-room">Enter the war room</button></div>
   </section>`;
 }

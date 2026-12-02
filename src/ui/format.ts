@@ -4,7 +4,7 @@
  */
 import { teamById } from '../sim/league';
 import type { League, MatchEvent, ScheduledMatch, Team, Weather } from '../sim/types';
-import { esc, safeColor } from './html';
+import { esc, num, safeColor } from './html';
 
 /** A thin two-tone stripe in the club's colours. */
 export function kit(team: Team): string {
@@ -99,7 +99,7 @@ export function percent(share: number, digits = 0): string {
 }
 
 export function signed(n: number): string {
-  return n > 0 ? `+${n}` : String(n);
+  return n > 0 ? `+${num(n)}` : num(n);
 }
 
 export function thousands(n: number): string {

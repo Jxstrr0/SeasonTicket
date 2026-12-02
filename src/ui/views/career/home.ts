@@ -18,7 +18,7 @@ import {
 } from '../../../sim/career';
 import type { MatchReplay, ScheduledMatch } from '../../../sim/types';
 import { clubLabel, kit, stageLabel, team } from '../../format';
-import { each, esc } from '../../html';
+import { each, esc, num } from '../../html';
 import { findMatch } from '../../model';
 import type { UiState } from '../../career/state';
 import { renderMatchFeed } from '../matchFeed';
@@ -29,7 +29,7 @@ import { renderDeadlineCard } from './deadline';
 
 function ordinal(n: number): string {
   const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
-  return `${n}${s}`;
+  return `${num(n)}${s}`;
 }
 
 function tablePlace(career: Career, teamId: string): string {
@@ -56,7 +56,7 @@ function renderNextMatch(career: Career): string {
   const opp = team(league, home ? fixture.awayId : fixture.homeId);
   const place = tablePlace(career, opp.id);
   const live = career.liveMatch?.setup.matchId === fixture.id;
-  const stage = fixture.stage === 'league' ? `Round ${fixture.round}` : stageLabel(fixture.stage);
+  const stage = fixture.stage === 'league' ? `Round ${num(fixture.round)}` : stageLabel(fixture.stage);
   return `<section class="card next-match">
     <div class="card-title">${esc(stage)} · ${home ? 'Home' : 'Away'} ${rivalPill(fixtureBadge(career, fixture))}</div>
     <div class="next-opp">${kit(opp)}<strong>${esc(opp.name)}</strong>${place ? `<span class="muted small">${esc(place)} in the table</span>` : ''}</div>
@@ -132,7 +132,7 @@ function renderLastMatch(career: Career, ui: UiState): string {
   const verdict = won ? 'Win' : lost ? 'Defeat' : 'Draw';
   return `<section class="card last-match">
     <div class="card-title">Last match · ${verdict}</div>
-    <p class="last-score">${clubLabel(home)} <strong>${r.homeScore}-${r.awayScore}</strong> ${clubLabel(away)}</p>
+    <p class="last-score">${clubLabel(home)} <strong>${num(r.homeScore)}-${num(r.awayScore)}</strong> ${clubLabel(away)}</p>
     ${notes.length ? `<p class="muted small">${esc(notes.join(' · '))}</p>` : ''}
     <div class="button-row">
       <button type="button" class="btn-secondary" data-action="open-report">Match report</button>

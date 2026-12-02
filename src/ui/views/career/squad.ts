@@ -16,7 +16,7 @@ import {
 const MOOD_TEXT: Record<MoodBand, string> = { unhappy: 'Unhappy', settled: 'Settled', happy: 'Happy' };
 import { positionLabel } from '../../../sim/data';
 import type { AttributeKey, Player } from '../../../sim/types';
-import { cls, each, esc } from '../../html';
+import { cls, each, esc, num } from '../../html';
 import type { UiState } from '../../career/state';
 import { conditionCell, confirmButton, nationName, playerFlags, yearsSelect } from './parts';
 
@@ -60,12 +60,12 @@ function renderSeasonLine(career: Career, p: Player): string {
   if (!line || line.apps === 0) return '<p class="muted small">No appearances this season yet.</p>';
   const avg = line.apps > 0 ? (line.ratingSum / line.apps).toFixed(1) : '-';
   return `<dl class="facts compact">
-    <div><dt>Apps</dt><dd>${line.apps}</dd></div>
-    <div><dt>Minutes</dt><dd>${line.minutes}</dd></div>
-    <div><dt>Goals</dt><dd>${line.goals}</dd></div>
-    <div><dt>Assists</dt><dd>${line.assists}</dd></div>
+    <div><dt>Apps</dt><dd>${num(line.apps)}</dd></div>
+    <div><dt>Minutes</dt><dd>${num(line.minutes)}</dd></div>
+    <div><dt>Goals</dt><dd>${num(line.goals)}</dd></div>
+    <div><dt>Assists</dt><dd>${num(line.assists)}</dd></div>
     <div><dt>Avg rating</dt><dd>${avg}</dd></div>
-    <div><dt>Cards</dt><dd>${line.yellows}Y ${line.reds}R</dd></div>
+    <div><dt>Cards</dt><dd>${num(line.yellows)}Y ${num(line.reds)}R</dd></div>
   </dl>`;
 }
 

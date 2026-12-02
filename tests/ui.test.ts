@@ -10,7 +10,7 @@ import { advanceWeek, createSeason, defaultHooks, runSeason, type SeasonState } 
 import type { MatchEvent } from '../src/sim/types';
 import { parseSeed, randomSeed } from '../src/ui/app';
 import { formatMinute, thousands } from '../src/ui/format';
-import { esc, safeColor } from '../src/ui/html';
+import { cls, esc, num, safeColor } from '../src/ui/html';
 import { neighbourWeek, playedWeeks, resultsWeekFor, seasonProgress, statusLabel, type SeasonView } from '../src/ui/model';
 import { renderPlayoffs } from '../src/ui/views/bracket';
 import { goalsOf, renderMatchFeed, visibleEvents } from '../src/ui/views/matchFeed';
@@ -63,6 +63,28 @@ describe('html helpers', () => {
     expect(safeColor('red;background:url(x)')).toBe('var(--muted)');
     expect(safeColor('#12345')).toBe('var(--muted)');
     expect(safeColor(undefined, '#000')).toBe('#000');
+  });
+
+  it('prints only real numbers, and only plain class names (1.3.0.1)', () => {
+    // A save code can be hand-edited, so a "number" may arrive as anything.
+    expect(num(7)).toBe('7');
+    expect(num(-3)).toBe('-3');
+    expect(num(6.5)).toBe('6.5');
+    expect(num('seven' as unknown as number)).toBe('0');
+    expect(num(Number.NaN)).toBe('0');
+    expect(num(null as unknown as number)).toBe('0');
+    expect(cls('pill', 'pill-info', false && 'x')).toBe('pill pill-info');
+    expect(cls('pill', 'pill-"odd" kind=<b>')).toBe('pill pill-odd kindb');
+  });
+
+  it('shows a table row from an edited save as zeros, never as page markup (1.3.0.1)', () => {
+    const season = createSeason(createLeague(4242));
+    const row = season.standings[0] as unknown as Record<string, unknown>;
+    row.points = '<b>lots</b>';
+    row.played = { a: 1 };
+    const html = renderTable(season);
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('lots');
   });
 
   it('formats minutes, stoppage time and period markers', () => {

@@ -3,7 +3,7 @@ import { SEASON_TUNING, WORLD } from '../../sim/data';
 import type { SeasonState } from '../../sim/season';
 import type { League, StandingsRow } from '../../sim/types';
 import { clubCell, signed, team } from '../format';
-import { cls, each, esc } from '../html';
+import { cls, each, esc, num } from '../html';
 
 const FORM_CLASS: Record<string, string> = { W: 'win', D: 'draw', L: 'loss' };
 const FORM_WORD: Record<string, string> = { W: 'won', D: 'drew', L: 'lost' };
@@ -27,14 +27,14 @@ export function renderTableRow(league: League, row: StandingsRow, index: number,
   return `<tr class="${classes}">
     <td class="num pos">${pos}</td>
     <td class="club">${clubCell(t)}</td>
-    <td class="num">${row.played}</td>
-    <td class="num">${row.won}</td>
-    <td class="num">${row.drawn}</td>
-    <td class="num">${row.lost}</td>
-    <td class="num opt">${row.goalsFor}</td>
-    <td class="num opt">${row.goalsAgainst}</td>
+    <td class="num">${num(row.played)}</td>
+    <td class="num">${num(row.won)}</td>
+    <td class="num">${num(row.drawn)}</td>
+    <td class="num">${num(row.lost)}</td>
+    <td class="num opt">${num(row.goalsFor)}</td>
+    <td class="num opt">${num(row.goalsAgainst)}</td>
     <td class="num">${signed(row.goalDifference)}</td>
-    <td class="num pts">${row.points}</td>
+    <td class="num pts">${num(row.points)}</td>
     <td class="form-cell">${formDots(row.form)}</td>
   </tr>`;
 }

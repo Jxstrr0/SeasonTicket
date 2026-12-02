@@ -2,7 +2,7 @@
 import { seasonSummary, type SeasonState } from '../../sim/season';
 import { WORLD } from '../../sim/data';
 import { clubCell, percent, playerName, team } from '../format';
-import { each, esc } from '../html';
+import { each, esc, num } from '../html';
 
 /** How many scorers the card lists; the sim's summary may return more. */
 const SCORERS_SHOWN = 3;
@@ -30,7 +30,7 @@ export function renderSummary(season: SeasonState): string {
       <ol class="summary-scorers">${each(scorers, (row) => {
         const p = league.players[row.playerId];
         const club = p?.teamId ? team(league, p.teamId) : null;
-        return `<li>${esc(playerName(league, row.playerId))} <span class="muted">${club ? esc(club.abbr) : ''}</span> <strong>${row.goals}</strong></li>`;
+        return `<li>${esc(playerName(league, row.playerId))} <span class="muted">${club ? esc(club.abbr) : ''}</span> <strong>${num(row.goals)}</strong></li>`;
       })}</ol>
     </div>
     <div class="summary-block">
