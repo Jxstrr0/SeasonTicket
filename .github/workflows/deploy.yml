@@ -55,6 +55,8 @@ jobs:
 
   deploy:
     needs: build
+    # Only main can ever publish the live game (a manual run from another branch builds but stops here).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
