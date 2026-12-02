@@ -91,6 +91,30 @@ describe('save check (Stage 7.8)', () => {
     for (const [what, edit] of breaks) expect(() => decodeSave(edited(career, edit)), what).toThrow(SaveError);
   });
 
+  it('refuses words where the screens print a score, a table number or a kind of message (1.3.0.1)', () => {
+    const career = newCareer();
+    while (career.phase === 'preseason') advanceCareer(career);
+    for (let i = 0; i < 2; i++) advanceCareer(career);
+    expect(career.lastUserMatch).not.toBeNull();
+    expect(careerProblem(career)).toBeNull();
+    const played = (c: any) => c.season.schedule.matches.find((m: any) => m.result);
+    const breaks: [string, (c: any) => void][] = [
+      ['points as words', (c) => (c.season.standings[0].points = 'lots')],
+      ['games played as a fraction', (c) => (c.season.standings[1].played = 1.5)],
+      ['goal difference missing', (c) => delete c.season.standings[2].goalDifference],
+      ['a table row for no club', (c) => (c.season.standings[0].teamId = 'nobody')],
+      ['form as a string', (c) => (c.season.standings[0].form = 'WWW')],
+      ['the last score as words', (c) => (c.lastUserMatch.homeScore = 'three')],
+      ['the last half-time score missing', (c) => delete c.lastUserMatch.halfTimeScore],
+      ['a result score as words', (c) => (played(c).result.awayScore = 'two')],
+      ['a shoot-out score as words', (c) => (played(c).result.shootout = { home: 'four', away: 3 })],
+      ['a message kind the game does not have', (c) => (c.inbox[0].kind = 'party')],
+      ['a message with no title', (c) => delete c.inbox[0].title],
+      ['a message season as words', (c) => (c.inbox[0].season = 'this one')],
+    ];
+    for (const [what, edit] of breaks) expect(() => decodeSave(edited(career, edit)), what).toThrow(SaveError);
+  }, 60_000);
+
   it('still loads an edit that keeps the shape, such as more cash', () => {
     const career = newCareer();
     const code = edited(career, (c) => (c.books[career.userTeamId].cash = 99_000_000));

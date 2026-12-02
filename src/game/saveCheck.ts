@@ -7,7 +7,7 @@
  * Not every field is checked: the ones money, squads, the table and the fixtures hang on are.
  */
 import { C, type Career } from '../sim/career';
-import { CORNER_IDS, STAND_IDS, UPGRADE_IDS } from '../sim/career/types';
+import { CORNER_IDS, STAND_IDS, UPGRADE_IDS, type InboxKind } from '../sim/career/types';
 import { POSITIONS } from '../sim/types';
 import { crestProblem } from './crestCheck';
 
@@ -30,6 +30,29 @@ function nums(v: unknown, keys?: readonly string[]): boolean {
 
 function strings(v: unknown): v is string[] {
   return Array.isArray(v) && v.every((s) => typeof s === 'string');
+}
+
+/** Counts the screens print as they are (goals, points, games): whole numbers only (1.3.0.1). */
+function whole(v: unknown): boolean {
+  return Number.isInteger(v);
+}
+
+function wholes(v: unknown, keys: readonly string[]): boolean {
+  return isObj(v) && keys.every((k) => whole(v[k]));
+}
+
+/** Every kind of inbox message; the inbox turns the kind into a class name and a label. */
+const INBOX_KINDS: Record<InboxKind, true> = {
+  info: true, finance: true, transfer: true, bid: true, staff: true, youth: true,
+  ladder: true, match: true, season: true, stadium: true, decision: true,
+};
+
+const TABLE_NUMBERS = ['played', 'won', 'drawn', 'lost', 'goalsFor', 'goalsAgainst', 'goalDifference', 'points'] as const;
+
+/** A played match's score, as the results, the match report and Continue print it. */
+function resultProblem(v: unknown): boolean {
+  if (!isObj(v) || !wholes(v, ['homeScore', 'awayScore']) || !wholes(v.halfTimeScore, ['home', 'away'])) return true;
+  return v.shootout !== null && v.shootout !== undefined && !wholes(v.shootout, ['home', 'away']);
 }
 
 const LEDGER_PARTS = ['income', 'spending', 'financing'] as const;
@@ -87,6 +110,11 @@ export function careerProblem(career: Career): string | null {
   const pick = c.userSelection;
   if (pick !== null && pick !== undefined && (!isObj(pick) || !isObj(pick.tactics) || !isObj(pick.lineup) || !strings(pick.lineup.starters) || !strings(pick.lineup.bench))) return 'your line-up';
   for (const k of ['loansIn', 'incomingBids', 'sponsorOffers', 'staffPool', 'inbox', 'history'] as const) if (!Array.isArray(c[k])) return k;
+  for (const m of c.inbox as unknown[]) {
+    if (!isObj(m) || typeof m.id !== 'string' || typeof m.title !== 'string' || typeof m.body !== 'string' || !nums(m, ['weekIndex', 'season'])) return 'inbox message';
+    if (!Object.hasOwn(INBOX_KINDS, m.kind as string)) return 'inbox message kind';
+  }
+  if (c.lastUserMatch !== null && c.lastUserMatch !== undefined && resultProblem(c.lastUserMatch)) return 'last match';
   if (!isObj(c.counters) || !Object.values(c.counters).every(num)) return 'counters';
   if (!isObj(c.playerSeason) || !isObj(c.books) || !isObj(c.stadiums) || !isObj(c.owners)) return 'club records';
 
@@ -117,11 +145,15 @@ export function careerProblem(career: Career): string | null {
     if (groundBad) return groundBad;
   }
   if (!teamIds.has(c.userTeamId)) return 'your club is missing';
+  for (const row of season.standings as unknown[]) {
+    if (!isObj(row) || !teamIds.has(row.teamId as string) || !wholes(row, TABLE_NUMBERS) || !strings(row.form)) return 'league table';
+  }
 
   const matches = season.schedule.matches;
   if (!Array.isArray(matches)) return 'fixtures';
   for (const m of matches as unknown[]) {
     if (!isObj(m) || typeof m.id !== 'string' || !num(m.week) || !teamIds.has(m.homeId as string) || !teamIds.has(m.awayId as string)) return 'fixture';
+    if (m.result !== undefined && resultProblem(m.result)) return `result ${m.id}`;
   }
   return null;
 }

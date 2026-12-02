@@ -2,7 +2,7 @@
 import { ongoingStories, ownerOf, temperamentLabel, type Career, type OngoingStory, type RivalLevel } from '../../../sim/career';
 import { WORLD, isDomestic, nation } from '../../../sim/data';
 import type { Player, Position } from '../../../sim/types';
-import { cls, each, esc } from '../../html';
+import { cls, each, esc, num } from '../../html';
 import type { UiState } from '../../career/state';
 
 /**
@@ -90,7 +90,7 @@ export function ownerLine(career: Career, teamId: string | null | undefined): st
 const ONGOING_PILL: Record<OngoingStory['kind'], string> = { promise: 'Promise', story: 'Not over', gate: 'Next home game' };
 
 function weeksLine(o: OngoingStory): string {
-  const w = o.weeks === 1 ? 'a week' : `${o.weeks} weeks`;
+  const w = o.weeks === 1 ? 'a week' : `${num(o.weeks ?? 0)} weeks`;
   return o.kind === 'promise' ? `About ${w} left.` : `More to come in about ${w}.`;
 }
 
@@ -104,7 +104,7 @@ export function renderOngoing(career: Career, compact = false): string {
   const shown = compact ? list.slice(0, 3) : list;
   const body = list.length
     ? `<ul class="ongoing-list">${each(shown, (o) => `<li>
-        <div class="ongoing-top"><span class="pill pill-${o.kind}">${ONGOING_PILL[o.kind]}</span><strong>${esc(o.title)}</strong></div>
+        <div class="ongoing-top"><span class="${cls('pill', `pill-${o.kind}`)}">${esc(ONGOING_PILL[o.kind] ?? '')}</span><strong>${esc(o.title)}</strong></div>
         <div class="muted small">${esc(o.detail)}${o.weeks !== null ? ` ${weeksLine(o)}` : ''}</div>
       </li>`)}</ul>${compact && list.length > shown.length ? `<p class="muted small">And ${list.length - shown.length} more on the Club screen.</p>` : ''}`
     : '<p class="muted">Nothing on the go. Promises you make and stories that aren\'t finished show up here.</p>';

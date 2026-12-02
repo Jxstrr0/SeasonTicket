@@ -1,6 +1,6 @@
 /** Story events (Stage 6): the scene card with its choices, used in the inbox, on Home and over the office. */
 import { eventView, openEvents, type Career, type EventView, type StoryEvent } from '../../../sim/career';
-import { each, esc } from '../../html';
+import { each, esc, num } from '../../html';
 import officeTuning from '../../../data/tuning/office.json';
 
 const ROLE_LABELS = Object.fromEntries(Object.entries(officeTuning.visitors.roles).map(([id, r]) => [id, r.label])) as Record<string, string>;
@@ -37,7 +37,7 @@ function renderPressCard(v: EventView, scene: boolean): string {
   return `<section class="card event-card press-card${scene ? ' event-scene' : ''}" aria-label="${esc(v.title)}">
     <div class="event-top">
       <span class="pill pill-decision">Press</span>
-      <span class="small muted">Question ${p.index + 1} of ${p.total}</span>
+      <span class="small muted">Question ${num(p.index + 1)} of ${num(p.total)}</span>
       ${scene ? '<button type="button" class="btn-icon" data-action="close-scene" aria-label="Later">✕</button>' : ''}
     </div>
     <div class="card-title">${esc(v.title)}</div>

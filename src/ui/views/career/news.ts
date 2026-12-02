@@ -43,7 +43,7 @@ function renderPost(p: SocialPost): string {
   return `<li class="${cls('post', `post-${p.kind}`, `tone-${p.tone}`)}">
     <div class="post-head"><strong>@${esc(p.handle)}</strong>${p.kind === 'rival' ? ' <span class="pill">Rival fan</span>' : p.kind === 'rumour' ? ' <span class="pill">Rumour</span>' : ''}</div>
     <p class="post-text">${esc(p.text)}</p>
-    <div class="post-foot small muted"><span aria-hidden="true">${TONE[p.tone]}</span> ${p.likes.toLocaleString('en-US')} like${p.likes === 1 ? '' : 's'}</div>
+    <div class="post-foot small muted"><span aria-hidden="true">${TONE[p.tone] ?? ''}</span> ${esc(Number(p.likes).toLocaleString('en-US'))} like${p.likes === 1 ? '' : 's'}</div>
   </li>`;
 }
 

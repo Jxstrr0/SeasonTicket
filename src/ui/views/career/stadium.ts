@@ -48,7 +48,7 @@ import { STADIUM_PICKS, type StadiumPick, type StadiumView, type UiState } from 
 import { renderCrest } from './crest';
 import { confirmButton } from './parts';
 
-const seats = (n: number): string => n.toLocaleString('en-US');
+const seats = (n: number): string => esc(Number(n).toLocaleString('en-US'));
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
 
 const PICK_LABELS: Record<StadiumPick, string> = {

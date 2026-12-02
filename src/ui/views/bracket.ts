@@ -3,7 +3,7 @@ import { SEASON_TUNING, WORLD } from '../../sim/data';
 import type { SeasonState } from '../../sim/season';
 import type { League, PlayoffBracket, ScheduledMatch } from '../../sim/types';
 import { clubCell, team } from '../format';
-import { cls, each, esc } from '../html';
+import { cls, each, esc, num } from '../html';
 import { resultNotes } from './results';
 
 /** Clubs shown under the line in the race view, so the chasers are visible. */
@@ -98,7 +98,7 @@ function renderRace(season: SeasonState): string {
         return `<li class="${cls('race-row', pos <= spots && 'in', pos === spots && 'line', pos <= byes && 'bye')}">
           <span class="seed">${pos}</span>
           <span class="race-club">${clubCell(team(season.league, row.teamId))}</span>
-          <span class="race-pts">${row.points} pts</span>
+          <span class="race-pts">${num(row.points)} pts</span>
         </li>`;
       })}
     </ol>

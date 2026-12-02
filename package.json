@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "build": "tsc --noEmit -p tsconfig.json && vite build && node scripts/page-policy.mjs",
     "preview": "vite preview",
     "check:first-load": "node scripts/check-first-load.mjs",
     "test": "vitest run --project unit",

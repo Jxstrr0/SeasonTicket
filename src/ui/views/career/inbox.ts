@@ -1,7 +1,7 @@
 /** Inbox: news from the club, newest first. Tapping a message opens it and marks it read. */
 import { openEvents, type Career, type InboxMessage } from '../../../sim/career';
 import { renderEventCard } from './story';
-import { cls, each, esc } from '../../html';
+import { cls, each, esc, num } from '../../html';
 import type { UiState } from '../../career/state';
 import { unreadCount } from './hub';
 
@@ -21,7 +21,7 @@ const KIND_LABELS: Record<InboxMessage['kind'], string> = {
 
 function when(m: InboxMessage, career: Career): string {
   const sameSeason = m.season === career.season.league.season;
-  return sameSeason ? `Week ${m.weekIndex + 1}` : `Season ${m.season}`;
+  return sameSeason ? `Week ${num(m.weekIndex + 1)}` : `Season ${num(m.season)}`;
 }
 
 function renderMessage(career: Career, ui: UiState, m: InboxMessage): string {
@@ -29,7 +29,7 @@ function renderMessage(career: Career, ui: UiState, m: InboxMessage): string {
   const pending = m.eventRef ? career.story.events.find((e) => e.id === m.eventRef && e.answer === null) : undefined;
   return `<li class="${cls('mail', !m.read && 'unread', open && 'open')}">
     <button type="button" class="mail-head" data-action="open-mail" data-id="${open ? '' : esc(m.id)}" aria-expanded="${open}">
-      <span class="${cls('pill', `pill-${m.kind}`)}">${esc(KIND_LABELS[m.kind])}</span>
+      <span class="${cls('pill', `pill-${m.kind}`)}">${esc(KIND_LABELS[m.kind] ?? KIND_LABELS.info)}</span>
       <span class="mail-title">${esc(m.title)}${pending ? ' <span class="pill pill-warn">Waiting on you</span>' : ''}</span>
       <span class="muted small">${esc(when(m, career))}</span>
     </button>

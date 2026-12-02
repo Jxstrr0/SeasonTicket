@@ -1,7 +1,7 @@
 /** Match feed: score header, scorers, a stats strip and the event timeline. */
 import type { League, MatchEvent, MatchEventType, MatchResult, ScheduledMatch, Team, TeamMatchStats } from '../../sim/types';
 import { formatMinute, kit, percent, playerSurname, stageLabel, team, thousands, weatherLabel } from '../format';
-import { cls, each, esc } from '../html';
+import { cls, each, esc, num } from '../html';
 import { resultNotes } from './results';
 
 const GOAL_TYPES: ReadonlySet<MatchEventType> = new Set(['goal', 'ownGoal', 'penaltyScored']);
@@ -149,7 +149,7 @@ export function renderMatchFeed(league: League, match: ScheduledMatch, showAll: 
   const notes = resultNotes(result);
   // Older saves didn't keep the head count: estimate it from today's seats.
   const crowd = thousands(result.crowd ?? result.attendanceShare * home.stadiumCapacity);
-  const context = [match.stage === 'league' ? `Round ${match.round}` : stageLabel(match.stage), `Week ${match.week}`, weatherLabel(result.weather), `Crowd ${crowd}`];
+  const context = [match.stage === 'league' ? `Round ${num(match.round)}` : stageLabel(match.stage), `Week ${num(match.week)}`, weatherLabel(result.weather), `Crowd ${crowd}`];
   return `
   <section class="card match-feed">
     <div class="feed-top">
@@ -159,10 +159,10 @@ export function renderMatchFeed(league: League, match: ScheduledMatch, showAll: 
     </div>
     <div class="match-header">
       ${headerSide(home, 'home')}
-      <span class="mh-score">${result.homeScore}-${result.awayScore}</span>
+      <span class="mh-score">${num(result.homeScore)}-${num(result.awayScore)}</span>
       ${headerSide(away, 'away')}
     </div>
-    <p class="mh-notes muted small">HT ${result.halfTimeScore.home}-${result.halfTimeScore.away}${notes.length ? ` · ${esc(notes.join(' · '))}` : ''}</p>
+    <p class="mh-notes muted small">HT ${num(result.halfTimeScore.home)}-${num(result.halfTimeScore.away)}${notes.length ? ` · ${esc(notes.join(' · '))}` : ''}</p>
     <div class="scorers">
       <div class="scorers-home">${scorerList(league, goals, 'home')}</div>
       <div class="scorers-away">${scorerList(league, goals, 'away')}</div>

@@ -21,7 +21,7 @@ import {
   type Ledger,
   type SpendingKey,
 } from '../../../sim/career';
-import { cls, each, esc } from '../../html';
+import { cls, each, esc, num } from '../../html';
 import type { UiState } from '../../career/state';
 
 const INCOME_LABELS: Record<IncomeKey, string> = {
@@ -177,7 +177,7 @@ function renderBorrow(career: Career): string {
     <p class="muted small">Lenders look at your yearly revenue (about ${esc(money(revenue))}) and what you already owe. Breaking a condition starts the lender ladder.</p>
     <ul class="deal-list">${each(options, (o) => {
       const l = o.lender;
-      const terms = `${Math.round(l.rate * 100)}% a year over ${l.seasons} seasons${l.minCashCondition > 0 ? `, keep ${money(l.minCashCondition)} in the bank` : ''}`;
+      const terms = `${Math.round(l.rate * 100)}% a year over ${num(l.seasons)} seasons${l.minCashCondition > 0 ? `, keep ${money(l.minCashCondition)} in the bank` : ''}`;
       const form = o.available
         ? `<form data-form="borrow" data-id="${esc(l.id)}" class="inline-form">
             <label class="small">Amount ($k)<input class="field small-field" type="number" name="amount" inputmode="numeric" min="${C.lenders.minLoan / 1000}" max="${o.max / 1000}" step="any" value="${Math.round(o.max / 1000)}"></label>
