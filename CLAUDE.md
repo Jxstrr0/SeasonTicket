@@ -33,6 +33,7 @@ npm run check:first-load  # after a build: the script before the title screen mu
 npm run typecheck         # tsc only
 npm run golden            # after an engine or tuning change: raise engineRev, then store the new golden outcomes
 npm run credits           # after editing src/data/meta/credits.json: rewrite CREDITS.md
+npm run engine-demo       # bundle the live engine demo for longlight.games (see Where things live)
 npm run preview           # serve dist/ locally
 ```
 
@@ -74,6 +75,9 @@ src/render/                three.js scenes: office/, stadium/, match/ (players, 
 src/ui/                    DOM screens. career/ (the app, state, boot, crash screen, 3D hosts, tips, title scene),
                            views/career/ (one file per tab or screen), pitch2d (the 2D pitch), lab/ (Engine Lab)
 src/pwa/                   service worker source and its registration (update banner)
+src/demo/                  the engine demo for Season Ticket's page on longlight.games ("Under the hood"): the real engine
+                           and 2D pitch in one module; the game never imports it. `npm run engine-demo` writes
+                           dist-demo/season-ticket-engine.js; copy it to Kelbo.Website assets/demos/ after an engine change
 src/data/                  clubs, names, formations, world, commentary, deadline calls, events/, news/, press/,
                            help/, meta/ (credits, version), tuning/ (one JSON per system)
 public/assets/             compressed models, textures and sounds (office/, match/ with the dressed players, stadium/ with the town and the ground's furniture, audio/)

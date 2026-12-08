@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "sim": "vitest run tests/season.test.ts",
     "golden": "UPDATE_GOLDEN=1 vitest run --project unit tests/golden.test.ts",
+    "engine-demo": "node scripts/engine-demo/build.mjs",
     "credits": "UPDATE_CREDITS=1 vitest run --project unit tests/credits.test.ts"
   },
   "dependencies": {
