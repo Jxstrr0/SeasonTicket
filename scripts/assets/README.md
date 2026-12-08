@@ -20,9 +20,34 @@ The output is:
 | File | What it holds |
 | --- | --- |
 | `props.glb` | Every prop as a named root node. Meshopt geometry, KTX2 textures. |
-| `people.glb` | Two base bodies and a few hairstyles on one shared rig. |
+| `people.glb` | Two base bodies and a few hairstyles on one shared rig (the bodies are then replaced by the visitors' MakeHuman people, below). |
 | `anims.glb` | Only the animation clips the office plays, with no mesh. |
 | `*.ktx2` | Carpet, parquet and wall textures (colour, normal, AO/rough/metal). |
+
+## Office visitors (the bodies in `public/assets/office/people.glb`)
+
+The visitors (1.12.0.0) are a MakeHuman man in a suit, shirt and tie and a MakeHuman woman in
+a blouse and skirt (CC0, with shoes), hung on the Quaternius skeleton the office already has,
+so the walk and idle clips and the hair pieces fit unchanged. Run this after
+`build-office.mjs`, which writes the old bodies; the match players' steps below read the
+skeleton from the same file and work with either. Set up the tools as for the players (step 1
+there), then:
+
+1. `node build-visitors.mjs extract <work-dir>` writes the two old bodies (skeleton, rest pose
+   and weights) as `body_m.json` and `body_f.json`.
+2. `.venv/bin/python visitors-body.py <work-dir>` builds each person, poses it onto that
+   skeleton (head placed by the old skull, so the hair fits), cuts away the skin under the
+   clothes, thins it and writes `visitor_m.json` and `visitor_f.json`. Add `m` or `f` to build
+   one.
+3. `node build-visitors.mjs pack <work-dir>` puts them in place of the old bodies, on the
+   same bones, and writes `people.glb`.
+
+Each vertex's colour says which part it is (skin, jacket, shirt, trousers, shoes, tie, eye,
+iris, brow: `PART` in `visitors-body.py`, the shader in `src/render/office/visitors.ts`) and
+how light its fold is. The shirt and tie are found by their colour in the suit's texture;
+the hems' weights are smoothed so a skirt or a jacket's skirts don't rag or let a thigh
+through (`HANG_*`, `HEM_BAND`, `TUCK` at the top of the script). Colours come from
+`src/data/tuning/office.json` (`visitors`).
 
 ## Match players (`public/assets/match/players.glb`)
 
