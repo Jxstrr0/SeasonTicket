@@ -58,7 +58,7 @@ export function renderCloud(cloud: CloudView): string {
       <p class="muted small">On a new phone, open the title screen and use Load from the cloud with this code.</p>`;
 }
 
-export function renderSaveCode(ui: UiState, safety: SaveSafetyView, cloud: CloudView): string {
+export function renderSaveCode(ui: UiState, safety: SaveSafetyView, cloud: CloudView, back = 'Back'): string {
   return `<main class="shell">
     <section class="card">
       <div class="card-title">Backup code</div>
@@ -74,6 +74,6 @@ export function renderSaveCode(ui: UiState, safety: SaveSafetyView, cloud: Cloud
       <p class="muted small" data-storage-line${safety.storage ? '' : ' hidden'}>${esc(safety.storage)}</p>
     </section>
     <section class="card" data-cloud>${renderCloud(cloud)}</section>
-    <p class="center"><button type="button" class="btn-secondary" data-action="back">Back</button></p>
+    <p class="center"><button type="button" class="btn-secondary" data-action="back">${esc(back)}</button></p>
   </main>`;
 }
