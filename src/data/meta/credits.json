@@ -38,9 +38,19 @@
       "source": "Quaternius",
       "url": "https://quaternius.com",
       "licence": "CC0",
-      "usedFor": "Office visitors and the 3D match players (bodies and hair). The match players' kit is modelled over the body by the game's own Blender script",
+      "usedFor": "Office visitors, and the 3D match players' skeleton and hair",
       "files": [
         "office/people.glb",
+        "match/players.glb"
+      ]
+    },
+    {
+      "asset": "MakeHuman base mesh, eyes and eyebrows (through MPFB 2)",
+      "source": "MakeHuman",
+      "url": "https://static.makehumancommunity.org/",
+      "licence": "CC0",
+      "usedFor": "The 3D match players' bodies and faces, fitted to the Quaternius skeleton and dressed in the kit by the game's own Blender scripts",
+      "files": [
         "match/players.glb"
       ]
     },

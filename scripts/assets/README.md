@@ -26,16 +26,23 @@ The output is:
 
 ## Match players (`public/assets/match/players.glb`)
 
-The players are the office's base body wearing a kit modelled in Blender. Nothing is
-downloaded: the body comes from `public/assets/office/people.glb`.
+The players (1.11.0.0) are a MakeHuman body (CC0) hung on the office's Quaternius skeleton,
+wearing a kit modelled in Blender. The skeleton, its bone names and rest pose, and so every
+clip and hair piece, are the office's (`public/assets/office/people.glb`).
 
 1. Install the tools here (`npm install`) and Blender as a Python module in a virtual
-   environment: `python3 -m venv .venv && .venv/bin/pip install bpy` (Blender 5.3 wants
-   Python 3.13).
-2. `node build-players.mjs extract <work-dir>` writes the body in its rest pose.
-3. `.venv/bin/python players-kit.py <work-dir> --preview` models the outfield and keeper
+   environment: `python3 -m venv .venv && .venv/bin/pip install bpy pillow numpy` (Blender
+   5.3 wants Python 3.13), then `.venv/bin/python people-setup.py` once: it fetches MPFB 2
+   (MakeHuman's Blender add-on, a build tool only) and MakeHuman's CC0 assets, each pinned by
+   its SHA-256 (`mh-assets.json`).
+2. `node build-players.mjs extract <work-dir>` writes the old body in its rest pose.
+3. `.venv/bin/python players-body.py <work-dir>` builds the MakeHuman footballer, poses it
+   onto that skeleton (head placed by the skull so the hair fits), thins it to about 8,200
+   vertices and writes it over `body.json` (the old one kept as `body-ubc.json`), with the
+   eyes and eyebrows as extra parts.
+4. `.venv/bin/python players-kit.py <work-dir> --preview` models the outfield and keeper
    kits and renders pictures of each into `<work-dir>` to look at.
-4. `node build-players.mjs pack <work-dir>` puts the two dressed bodies back on the
+5. `node build-players.mjs pack <work-dir>` puts the two dressed bodies back on the
    body's own skeleton and writes `players.glb`.
 
 Shapes (hem heights, how loose the shirt hangs, sleeve lengths) are the numbers at the top
