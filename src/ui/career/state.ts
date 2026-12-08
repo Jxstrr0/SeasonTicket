@@ -224,7 +224,7 @@ export function loadMix(): Mix {
     if (raw) {
       const v = JSON.parse(raw) as Partial<Mix> | null;
       if (v && typeof v === 'object') {
-        return { muted: v.muted === true, crowd: level(v.crowd, base.crowd), effects: level(v.effects, base.effects), music: level(v.music, base.music) };
+        return { muted: v.muted === true, crowd: level(v.crowd, base.crowd), effects: level(v.effects, base.effects), music: level(v.music, base.music), voice: level(v.voice, base.voice) };
       }
     }
     const old = globalThis.localStorage?.getItem(OLD_SOUND_KEY) as keyof typeof audioTuning.oldLevels | null;

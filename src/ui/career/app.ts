@@ -562,7 +562,14 @@ export class CareerApp {
     const live = ui.screen === 'live' && !!career?.liveMatch;
     // A derby's crowd is louder and sings more.
     const fixture = live ? career?.liveMatch?.setup : career && ui.screen === 'replay' && ui.replayId ? findMatch(career.season, ui.replayId) : null;
-    if (career && fixture) this.atmosphere.sound.setRivalry(fixtureBadge(career, fixture));
+    if (career && fixture) {
+      const badge = fixtureBadge(career, fixture);
+      this.atmosphere.sound.setRivalry(badge);
+      // The announcer is the home club's: his welcome, and the occasion he names.
+      const id = 'matchId' in fixture ? fixture.matchId : fixture.id;
+      const stage = findMatch(career.season, id)?.stage ?? 'league';
+      this.atmosphere.pa.setOccasion({ homeId: fixture.homeId, stage, derby: badge === 'derby', intro: live });
+    }
     if (live && !ui.live.pitch) {
       const m = career ? liveOf(career)?.m : null;
       if (m) this.atmosphere.attach(null, m);
@@ -583,6 +590,9 @@ export class CareerApp {
       bids: career?.incomingBids.length ?? 0,
       calls: day ? day.calls.filter((c) => c.status === 'open').length : 0,
       news: hub && !ui.inOffice && ui.tab === 'news',
+      review: !!career && ui.screen === 'review',
+      trophy: !!career && (career.season.championId === career.userTeamId || career.season.shieldWinnerId === career.userTeamId),
+      gameOver: ui.screen === 'gameOver',
     };
     // A week playing brings its offers in a rush; one ring at the end is enough.
     if (!this.weeks.playing) {
@@ -890,7 +900,7 @@ export class CareerApp {
   /** A sound slider moved or was let go. */
   private slideMix(el: HTMLInputElement, keep: boolean): void {
     const bus = el.dataset.bus as Bus | undefined;
-    if (bus !== 'crowd' && bus !== 'effects' && bus !== 'music') return;
+    if (bus !== 'crowd' && bus !== 'effects' && bus !== 'music' && bus !== 'voice') return;
     const v = Number(el.value) / 100;
     if (!Number.isFinite(v)) return;
     this.setMix({ ...this.ui.mix, [bus]: v }, keep);
@@ -1299,7 +1309,12 @@ export class CareerApp {
       // Stadium
       case 'order-project': {
         const [key, when] = (d.id ?? '').split('|');
-        if (key) this.flashResult(orderProject(career, key, when === 'summer' ? 'summer' : 'now'));
+        if (key) {
+          const r = orderProject(career, key, when === 'summer' ? 'summer' : 'now');
+          this.flashResult(r);
+          // The builders' hammer, for a stand or project ordered.
+          if (r.ok) this.uiSounds.play('build');
+        }
         break;
       }
       case 'cancel-project':

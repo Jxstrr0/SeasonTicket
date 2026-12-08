@@ -1,20 +1,22 @@
 /**
  * The game's one audio context (Stage 7.2), shared by the match crowd, the office and the
  * taps and rings of the menus. Phones allow only a few contexts and only start one inside a
- * tap, so everything plays through this. Three buses (crowd, effects, music) each have the
- * volume of their slider in the menu, and mute silences the lot.
+ * tap, so everything plays through this. Four buses (crowd, effects, music and, since
+ * 1.9.0.0, the stadium announcer's voice) each have the volume of their slider in the menu,
+ * and mute silences the lot.
  *
  * The context runs while a scene holds it (the match, the office) and for a moment after a
  * one-shot, and sleeps otherwise, so a quiet menu costs no battery.
  */
-export type Bus = 'crowd' | 'effects' | 'music';
-export const BUSES: readonly Bus[] = ['crowd', 'effects', 'music'];
+export type Bus = 'crowd' | 'effects' | 'music' | 'voice';
+export const BUSES: readonly Bus[] = ['crowd', 'effects', 'music', 'voice'];
 
 export interface Mix {
   muted: boolean;
   crowd: number;
   effects: number;
   music: number;
+  voice: number;
 }
 
 /** How long the context stays awake after a one-shot with no scene holding it. */
@@ -46,7 +48,7 @@ export class AudioHub {
   private readonly buses = new Map<Bus, GainNode>();
   private readonly holders = new Set<string>();
   private readonly files = new Map<string, Promise<AudioBuffer>>();
-  private mix: Mix = { muted: true, crowd: 0, effects: 0, music: 0 };
+  private mix: Mix = { muted: true, crowd: 0, effects: 0, music: 0, voice: 0 };
   private failed = false;
   private hidden = false;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -57,7 +59,7 @@ export class AudioHub {
   }
 
   setMix(mix: Mix): void {
-    this.mix = { muted: !!mix.muted, crowd: clamp01(mix.crowd), effects: clamp01(mix.effects), music: clamp01(mix.music) };
+    this.mix = { muted: !!mix.muted, crowd: clamp01(mix.crowd), effects: clamp01(mix.effects), music: clamp01(mix.music), voice: clamp01(mix.voice) };
     for (const b of BUSES) this.ramp(this.buses.get(b)?.gain, this.mix[b]);
     if (this.mix.muted) this.sleepNow();
     else this.wake();

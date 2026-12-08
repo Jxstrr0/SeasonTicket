@@ -1,7 +1,17 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.8.0.0",
+  "version": "1.9.0.0",
   "notes": [
+    {
+      "version": "1.9.0.0",
+      "date": "2026-12-08",
+      "lines": [
+        "The ground has a stadium announcer: he welcomes the crowd to the home ground before kick-off, calls the goals, reads the added-time board and announces half-time, extra time, penalties, substitutions and full time. The crowd quietens under him, he never talks over himself, and he has his own Announcer slider in Settings.",
+        "Rain and wind can be heard on match day, under the crowd.",
+        "The home crowd reacts at the final whistle: a roar for a win, applause for a draw, groans and boos for a defeat.",
+        "Ordering a stadium project brings the builders' hammer, the season review opens with chimes (a fanfare if you won something), and losing the club has its own sad note."
+      ]
+    },
     {
       "version": "1.8.0.0",
       "date": "2026-12-08",

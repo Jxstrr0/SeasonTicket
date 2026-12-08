@@ -5,12 +5,14 @@
  *
  * Two looping beds play under everything: the crowd's murmur, scaled by how full the ground
  * is, and a louder swell that rises as attacks near the box. One-shots (roars, oohs, boos,
- * whistles, kicks and chants) go on top. Sounds load only when the first match-day screen asks
+ * whistles, kicks and chants) go on top. Rain or wind, made in code, sits under it all on a
+ * rain or windy day (1.9.0.0). Sounds load only when the first match-day screen asks
  * for them. It plays through the shared audio hub (hub.ts), which owns the context, the
  * volume sliders and mute.
  */
 import tuning from '../../data/tuning/atmosphere.json';
 import { audioHub, firstSound, type Bus } from './hub';
+import { synth, type LoopKey as MadeLoop } from './synth';
 
 const T = tuning.sound;
 const EFFECTS = new Set<string>(T.effects);
@@ -30,7 +32,12 @@ export interface PlayOptions {
   rate?: number;
   /** A muffled version, as if from the far end of the ground. */
   far?: boolean;
+  /** Seconds to wait before it starts (the crowd's reaction a beat after the whistle). */
+  delayS?: number;
 }
+
+type WeatherKey = keyof typeof T.weather;
+const WEATHER = new Set(Object.keys(T.weather).filter((k) => k !== '_about' && k !== 'pausedGain'));
 
 export class MatchAudio {
   private readonly buffers = new Map<SoundKey, AudioBuffer[]>();
@@ -45,6 +52,14 @@ export class MatchAudio {
   private duckTimer = 0;
   /** A match screen wants sound (between `prepare` and `stop`). */
   private active = false;
+  /** The day's weather (rain, wind, snow; anything else is silent) and its loop. */
+  private weather = 'clear';
+  private weatherBed: { key: MadeLoop; src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private readonly made = new Map<MadeLoop, AudioBuffer>();
+  /** How far the beds are pushed down under the announcer (1 = not at all). */
+  private pa = 1;
+  /** A one-off fade time for the next mix (the dip under the announcer and its release). */
+  private tau: number | null = null;
 
   /** A match screen opened: load the sounds (once) and let them play. */
   prepare(): void {
@@ -87,6 +102,24 @@ export class MatchAudio {
     this.mixBeds();
   }
 
+  /** The day's weather: rain or wind under the crowd. */
+  setWeather(weather: string): void {
+    if (weather === this.weather) return;
+    this.weather = weather;
+    this.mixBeds();
+  }
+
+  /** Push the crowd beds down to `level` (0 to 1) while the announcer speaks, 1 to let go. */
+  duckForPa(level: number): void {
+    const v = Math.max(0, Math.min(1, level));
+    if (v === this.pa) return;
+    // Down quickly as he starts, back up gently once he's done.
+    this.tau = v < this.pa ? 0.08 : tuning.announcer.releaseS / 3;
+    this.pa = v;
+    this.mixBeds();
+    this.tau = null;
+  }
+
   /** Quieten the beds for a moment under a big one-shot (a goal's roar). */
   duckBeds(amount: number, seconds: number): void {
     if (!this.active) return;
@@ -127,7 +160,7 @@ export class MatchAudio {
     }
     node.connect(gain);
     gain.connect(out);
-    src.start(ctx.currentTime, firstSound(buf));
+    src.start(ctx.currentTime + Math.max(0, opts.delayS ?? 0), firstSound(buf));
   }
 
   /** Stop everything and let the context go (leaving match day). */
@@ -143,6 +176,7 @@ export class MatchAudio {
       }
     }
     this.beds.clear();
+    this.stopWeather();
     audioHub.hold('match', false);
   }
 
@@ -172,9 +206,10 @@ export class MatchAudio {
     const playing = !this.paused;
     const crowd = (T.crowdFloor + (1 - T.crowdFloor) * this.crowd) * this.boost;
     const want: Record<LoopKey, number> = {
-      bed: T.gain.bed * crowd * (playing ? 1 : T.pausedBed) * (this.duck < 1 ? T.excite.bedDuck : 1),
-      swell: playing ? T.gain.swell * crowd * this.excite * this.duck : 0,
+      bed: T.gain.bed * crowd * (playing ? 1 : T.pausedBed) * (this.duck < 1 ? T.excite.bedDuck : 1) * this.pa,
+      swell: playing ? T.gain.swell * crowd * this.excite * this.duck * this.pa : 0,
     };
+    this.mixWeather(ctx, out, playing);
     for (const key of Object.keys(T.loops) as LoopKey[]) {
       let bed = this.beds.get(key);
       if (!bed) {
@@ -197,8 +232,47 @@ export class MatchAudio {
     }
   }
 
+  /** Start, change or stop the weather's loop. */
+  private mixWeather(ctx: AudioContext, out: GainNode, playing: boolean): void {
+    const w = WEATHER.has(this.weather) ? T.weather[this.weather as Exclude<WeatherKey, '_about' | 'pausedGain'>] : null;
+    const key = (w?.sound ?? null) as MadeLoop | null;
+    if (this.weatherBed && this.weatherBed.key !== key) this.stopWeather();
+    if (!w || !key) return;
+    if (!this.weatherBed) {
+      let buf = this.made.get(key);
+      if (!buf) {
+        buf = audioHub.buffer(synth(key, ctx.sampleRate), ctx.sampleRate) ?? undefined;
+        if (!buf) return;
+        this.made.set(key, buf);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(gain);
+      gain.connect(out);
+      // Start somewhere in the loop, so two matches in a row don't begin on the same gust.
+      src.start(ctx.currentTime, Math.random() * buf.duration);
+      this.weatherBed = { key, src, gain };
+    }
+    // The weather doesn't stop for a pause, and only dips a little under the announcer.
+    const pa = 1 - (1 - this.pa) * 0.5;
+    this.ramp(ctx, this.weatherBed.gain.gain, w.gain * (playing ? 1 : T.weather.pausedGain) * pa);
+  }
+
+  private stopWeather(): void {
+    if (!this.weatherBed) return;
+    try {
+      this.weatherBed.src.stop();
+    } catch {
+      // Already stopped.
+    }
+    this.weatherBed = null;
+  }
+
   private ramp(ctx: AudioContext, param: AudioParam, value: number): void {
     param.cancelScheduledValues(ctx.currentTime);
-    param.setTargetAtTime(value, ctx.currentTime, T.fadeS / 3);
+    param.setTargetAtTime(value, ctx.currentTime, this.tau ?? T.fadeS / 3);
   }
 }

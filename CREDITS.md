@@ -31,6 +31,7 @@ Every asset shipped with the game is listed here with its source and licence.
 | Music: Coffee House Bump | [OatCog on OpenGameArt](https://opengameart.org/content/coffee-house-bump) | CC0 | A song on the office radio |
 | Music: Funked Up | [joth on OpenGameArt](https://opengameart.org/content/funked-up) | CC0 | A song on the office radio |
 | Music: Chill lofi inspired | [omfgdude on OpenGameArt](https://opengameart.org/content/chill-lofi-inspired) | CC0 | A song on the office radio |
+| Voice: the stadium announcer (49 lines) | [ElevenLabs (AI-generated voice, "Tyler – Arena Announcer & Event Host" from its voice library, eleven_v4, 8 December 2026)](https://elevenlabs.io/) | Made for this game with ElevenLabs (paid plan, commercial use) | The home club's PA announcer on match day: the welcome, goals, added time, half-time, extra time, penalties, full time and substitutions. AI-generated, not a recorded actor. Script in docs/ANNOUNCER.md |
 
 All models were converted with the tools in `scripts/assets` (Meshopt geometry, KTX2 textures). The sounds were cut, levelled and encoded to MP3 by `scripts/assets/build-audio.py`. The menus' taps, the visitor's knock, the phone's ring, the newspaper's page, the press cameras, the war-room clock and the office's room tone are made in code by the game itself (`src/render/audio/synth.ts`), with no recording.
 
