@@ -1330,8 +1330,25 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .has-title-backdrop body { background: #1c1430; }
 .has-title-backdrop .title-screen .masthead { min-height: 34vh; display: flex; flex-direction: column; justify-content: flex-end; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55); }
 .title-screen .masthead { position: relative; }
-/* Settings sits at the top right of the title, in reach without scrolling. */
-.title-settings { position: absolute; top: 0; right: 0; z-index: 1; min-height: 44px; text-shadow: none; }
+/* The start screen in the layout every Longlight game shares (1.7.0.0): one big button, the game's own extras,
+   then Saves, Settings and Help in that order, then the studio foot. */
+button.title-main { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 16px; text-align: left; border-radius: var(--radius); }
+button.title-main .continue-info { display: flex; flex-direction: column; gap: 2px; }
+button.title-main b { font-size: 1.2rem; }
+button.title-main .small { font-weight: 500; opacity: 0.85; }
+.title-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+.title-extras button { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.title-extras .small { font-weight: 500; opacity: 0.75; }
+.title-shared { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.title-shared button { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; background: rgba(28, 24, 32, 0.72); color: var(--text); border: 1px solid rgba(194, 130, 106, 0.45); }
+.title-shared svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.title-shared .sdot { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--win); }
+.title-shared .sdot.warn { background: var(--accent); }
+.title-foot { margin-top: 14px; }
+.title-foot p { margin: 4px 0; }
+.title-saves-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.title-saves-head h2 { margin: 0; }
+.title-saves .card + .card, .title-saves .card + .continue-card { margin-top: 12px; }
 .title-screen .masthead h1 { text-transform: uppercase; letter-spacing: 0.16em; font-weight: 700; }
 .has-title-backdrop .title-screen .card { background: rgba(28, 24, 32, 0.78); border: 1px solid rgba(194, 130, 106, 0.35); }
 .has-title-backdrop .title-screen .continue-card { border-color: rgba(194, 130, 106, 0.7); }

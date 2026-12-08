@@ -303,6 +303,8 @@ export interface UiState {
     backup: SavedSummary | null;
     /** A pasted code that would replace the saved career, waiting for "Replace and load". */
     confirm: { club: string; season: number } | null;
+    /** The title's Saves page is open (the shared start screen layout, 1.7.0.0). */
+    saves?: boolean;
   };
   draft: NewCareerDraft | null;
   tab: HubTab;

@@ -805,9 +805,9 @@ export class CareerApp {
     const { ui, career } = this;
     switch (ui.screen) {
       case 'title':
-        return renderCareerTitle(ui.title);
+        return renderCareerTitle(ui.title, this.savesView().places);
       case 'new':
-        return ui.draft ? renderNewCareer(ui.draft) : renderCareerTitle(ui.title);
+        return ui.draft ? renderNewCareer(ui.draft) : renderCareerTitle(ui.title, this.savesView().places);
       case 'saveCode':
         return renderSaveCode(
           ui,
@@ -833,7 +833,7 @@ export class CareerApp {
       default:
         break;
     }
-    if (!career) return renderCareerTitle(ui.title);
+    if (!career) return renderCareerTitle(ui.title, this.savesView().places);
     if (ui.screen === 'live') return renderLive(career, ui);
     if (ui.screen === 'replay') return renderReplayScreen(career, ui);
     if (ui.screen === 'review') return renderReview(career);
@@ -848,6 +848,7 @@ export class CareerApp {
     if (screen !== 'title') {
       this.pendingImport = null;
       this.ui.title.confirm = null;
+      this.ui.title.saves = false;
     }
     this.render();
     window.scrollTo(0, 0);
@@ -1037,6 +1038,13 @@ export class CareerApp {
         this.render();
         // Closing a long fold above can leave the one just opened off the screen.
         this.root.querySelector('.mfold.open')?.scrollIntoView({ block: 'nearest' });
+        return;
+      case 'title-saves':
+      case 'title-saves-close':
+        // The title's own Saves page: load a code, a file or the cloud copy, or bring back the backup.
+        ui.title.saves = action === 'title-saves';
+        this.render();
+        window.scrollTo(0, 0);
         return;
       case 'settings':
         if (ui.screen !== 'settings') this.settingsFrom = INFO_SCREENS.includes(ui.screen) ? 'title' : ui.screen;

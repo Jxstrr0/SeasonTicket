@@ -43,9 +43,9 @@ describe('cloud backup', () => {
     expect(renderSaveCode(ui, { storage: '', lastBackup: null }, view)).toContain('data-cloud');
   });
 
-  it('puts Load from the cloud on the title screen', () => {
+  it('puts Load from the cloud on the title screen\'s Saves page', () => {
     const ui = initialUi();
-    const html = renderCareerTitle({ ...ui.title, cloudText: '"><script>' });
+    const html = renderCareerTitle({ ...ui.title, saves: true, cloudText: '"><script>' });
     expect(html).toContain('data-form="cloud-import"');
     expect(html).not.toContain('"><script>');
   });

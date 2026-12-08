@@ -18,9 +18,11 @@ const TIP_HOOKS = ['data-change="tips-on"', 'data-action="tips-reset"'];
 const order = (html: string, parts: string[]): number[] => parts.map((p) => html.indexOf(p));
 
 describe('settings', () => {
-  it('puts a Settings button on the title screen, with or without a career', () => {
+  it('puts Saves, Settings and Help on the title screen, in the order every Longlight game shares', () => {
     const ui = initialUi();
-    expect(renderCareerTitle(ui.title)).toContain('data-action="settings">Settings<');
+    const at = order(renderCareerTitle(ui.title, 1), ['data-action="title-saves"', 'data-action="settings"', 'data-action="help"']);
+    expect(at[0]).toBeGreaterThan(-1);
+    for (let i = 1; i < at.length; i++) expect(at[i]).toBeGreaterThan(at[i - 1]);
   });
 
   it('opens on the Saves card, then the folds in the shared order, all closed', () => {
