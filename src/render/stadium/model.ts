@@ -19,6 +19,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  PlaneGeometry,
   Quaternion,
   Vector3,
   type BufferGeometry,
@@ -59,6 +60,7 @@ import {
   hoardingTexture,
   loadSvg,
   paintAds,
+  scarfTexture,
   paintBoard,
   paintPitch,
   pitchTexture,
@@ -392,7 +394,9 @@ export function buildStadiumModel(tier: TierSettings, opts: StadiumModelOptions)
   const corners = new Bin(root, 'corners', 'corners');
   const works = new Bin(root, null, 'works');
   const crowd = new Bin(root, null, 'crowd');
-  const bins = [base, pitchBin, extras, ...Object.values(stands), corners, works, crowd];
+  // A Longlight Supporter's scarf on the main stand (looks only).
+  const banner = new Bin(root, null, 'supporter-banner');
+  const bins = [base, pitchBin, extras, ...Object.values(stands), corners, works, crowd, banner];
 
   let snap: StadiumSnapshot | null = null;
   let cranes: Crane[] = [];
@@ -634,6 +638,32 @@ export function buildStadiumModel(tier: TierSettings, opts: StadiumModelOptions)
     shop(B.get, s, u.shop);
     concourse(B.get, s, u.concourse);
     B.flush(extras, extras.group, (name) => shared[name], shadows);
+  }
+
+  /**
+   * A Longlight Supporter's scarf, held up along the rail of the main (west)
+   * stand's front wall, facing the pitch: the upper tier's balcony where there
+   * is one, else the front wall. It stands above the rail so the pitch-side
+   * boards never hide it, towards the home end, clear of the tunnel and the
+   * dugouts by halfway. Its glow follows the floodlights like the painted
+   * boards. Nothing for anyone else.
+   */
+  function buildBanner(s: StadiumSnapshot): void {
+    if (!s.supporter) return;
+    const walls = profileOf(s, 'west').segs.filter((seg) => (seg.kind === 'wall' || seg.kind === 'ribbon') && (seg.tier ?? 0) <= 1);
+    const wall = walls.find((seg) => seg.tier === 1) ?? walls[0];
+    const top = wall ? Math.max(wall.a.y, wall.b.y) : 1.2;
+    const depth = wall ? wall.a.d : 0;
+    const len = 18;
+    const h = 1.5;
+    const tex = banner.own(scarfTexture(aniso));
+    // No vertex colours here (a plain plane), unlike the swept stands.
+    const mat = banner.own(new MeshLambertMaterial({ map: tex.texture, emissiveMap: tex.texture, emissive: '#ffffff', emissiveIntensity: 0 }));
+    banner.glow.push(mat);
+    // The stand's front faces the pitch (-z); the bottom edge tucks behind the rail.
+    const mesh = banner.mesh(new PlaneGeometry(len, h), mat);
+    mesh.position.set(-26, top - 0.25 + h / 2, SIDE_FRONT + depth - 0.06);
+    mesh.rotation.y = Math.PI;
   }
 
   // ---- Building work -------------------------------------------------------
@@ -966,6 +996,7 @@ export function buildStadiumModel(tier: TierSettings, opts: StadiumModelOptions)
       refresh(works, JSON.stringify([workKey, s.stands, s.corners, ribbons]), () => buildWorks(s));
       const closed = STAND_KEYS.map((id) => Math.round((s.closed[id] ?? 0) * 50));
       refresh(crowd, JSON.stringify([s.stands, s.corners, closed, Math.round(s.attendance * 50), s.primary, s.secondary, s.abbr, opts.crowdCap]), () => buildCrowd(s));
+      refresh(banner, JSON.stringify([!!s.supporter, s.stands.west]), () => buildBanner(s));
       applyLook(s);
       if (rebuilt) applyHighlight();
     },

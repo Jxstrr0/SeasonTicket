@@ -5,6 +5,7 @@ import type { UiState } from '../../career/state';
 export type TitleState = UiState['title'];
 import { renderCrest } from './crest';
 import { GAME_VERSION } from '../../career/report';
+import { supporterHtml } from '../../career/supporterLine';
 
 export function renderCareerTitle(title: TitleState): string {
   const { saved, error, importText, backup, confirm, cloudText } = title;
@@ -41,6 +42,7 @@ export function renderCareerTitle(title: TitleState): string {
       <button type="button" class="btn-secondary" data-action="credits">Credits</button>
     </p>
     <p class="center muted small">Version ${esc(GAME_VERSION)}</p>
+    ${supporterHtml('title')}
     <p class="center small"><a class="link" href="#sandbox">League sandbox (watch a season, no club)</a></p>
     <p class="center small"><a class="link" href="#engine-lab">Engine lab (preview of the new match engine)</a></p>
   </main>`;

@@ -67,4 +67,6 @@ export interface StadiumSnapshot {
   condition: number;
   /** Advertisers for the boards, most prominent first. */
   sponsors: string[];
+  /** A Longlight Supporter on this phone: their scarf hangs on the main stand (looks only). */
+  supporter?: boolean;
 }

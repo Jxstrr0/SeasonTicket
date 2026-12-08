@@ -7,6 +7,7 @@ import { each, esc } from '../../html';
 import { longlightMark } from '../../brand';
 import { GAME_VERSION } from '../../career/report';
 import { passportButtonHtml } from '../../career/passport';
+import { supporterHtml } from '../../career/supporterLine';
 
 /** Turns `code` in a note into <code> (the only markup the notes use). */
 function noteHtml(text: string): string {
@@ -15,7 +16,7 @@ function noteHtml(text: string): string {
 
 /** What the game sends, in the player's words. */
 export const SENDS_NOTHING =
-  'The game sends nothing about you or your play. The page counts visits with Cloudflare Web Analytics, which uses no cookies and knows nothing about you or your career. Your career is kept only in this browser.';
+  'The game sends nothing about you or your play. The page counts visits with Cloudflare Web Analytics, which uses no cookies and knows nothing about you or your career. If you are signed in on longlight.games, the game asks Longlight whether you are a Longlight Supporter, and hears back only yes or no. Your career is kept only in this browser, unless you switch on Cloud backup.';
 
 export function renderCredits(): string {
   return `<main class="shell credits-screen">
@@ -28,6 +29,7 @@ export function renderCredits(): string {
       <p class="brand-caps">${esc(CREDITS.studio)}</p>
       <p class="muted small">Season Ticket, version ${esc(GAME_VERSION)}. Every club, player, place and sponsor in the game is made up.</p>
       ${passportButtonHtml()}
+      ${supporterHtml('credits')}
     </section>
     <section class="card">
       <h2 class="card-title">What the game sends</h2>

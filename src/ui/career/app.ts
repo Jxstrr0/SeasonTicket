@@ -110,6 +110,8 @@ import { Cloud, showCloudCode } from './cloud';
 import { STORAGE_KEY } from '../../game/save';
 import { officeVisitor } from './office';
 import { HUB_TABS, LIVE_SPEEDS, MARKET_PAGE, PITCH_SPEEDS, STADIUM_PICKS, initialUi, storeHighlights, storeLiveFull, storeLivePitch, storeMatch3d, storeShowFps, storeMix, storeRadio, type HubTab, type LeagueTab, type LivePanel, type MarketView, type NewCareerDraft, type Screen, type StadiumPick, type UiState, type WeekRun } from './state';
+import { checkSupporter, onSupporter } from './supporter';
+import { safeColor } from '../html';
 
 type Result = { ok: boolean; message: string };
 
@@ -322,6 +324,9 @@ export class CareerApp {
     });
     audioHub.setMix(this.ui.mix);
     this.render();
+    // Longlight Supporter perks (./supporter.ts): draw again when the answer changes.
+    onSupporter(() => this.render());
+    void checkSupporter();
   }
 
   // -------------------------------------------------------------------------
@@ -983,6 +988,15 @@ export class CareerApp {
         return this.show('new');
       case 'pick-mode':
         if (ui.draft && isMode(d.mode)) ui.draft.matchMode = d.mode;
+        return this.render();
+      case 'll-colours':
+        // A Longlight Supporter's quick colour pair (new club screen): fills both colour fields.
+        if (ui.draft) {
+          const primary = safeColor(d.primary, ui.draft.branding.primary);
+          const secondary = safeColor(d.secondary, ui.draft.branding.secondary);
+          ui.draft.branding.primary = ui.draft.crest.primary = primary;
+          ui.draft.branding.secondary = ui.draft.crest.secondary = secondary;
+        }
         return this.render();
       case 'copy-code':
         return this.copyCode();
