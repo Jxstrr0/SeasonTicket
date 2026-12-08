@@ -7,7 +7,7 @@ import { renderCrest } from './crest';
 import { GAME_VERSION } from '../../career/report';
 
 export function renderCareerTitle(title: TitleState): string {
-  const { saved, error, importText, backup, confirm } = title;
+  const { saved, error, importText, backup, confirm, cloudText } = title;
   const continueCard = saved
     ? `<div class="card continue-card">
         ${renderCrest(saved.crest, 56)}
@@ -32,7 +32,7 @@ export function renderCareerTitle(title: TitleState): string {
       <button type="button" data-action="new-career">${saved ? 'Start a new career' : 'Start a career'}</button>
       ${saved ? '<p class="muted small">When you press Start, the saved career is put aside as a backup you can bring back here.</p>' : ''}
     </div>
-    ${confirm && saved ? renderConfirm(confirm, saved) : renderImport(importText, !!saved)}
+    ${confirm && saved ? renderConfirm(confirm, saved) : renderImport(importText, !!saved) + renderCloudImport(cloudText)}
     ${backup ? renderBackup(backup) : ''}
     <p class="center row-actions title-links">
       <button type="button" class="btn-secondary" data-action="help">How to play</button>
@@ -56,6 +56,16 @@ function renderImport(importText: string, saved: boolean): string {
       </div>
       <input type="file" id="backup-file" hidden accept=".txt,text/plain" data-change="backup-file" tabindex="-1" aria-hidden="true">
       ${saved ? '<p class="muted small">Loading a code or file replaces the saved career. The saved one is put aside as a backup first.</p>' : ''}
+    </form>`;
+}
+
+/** Load from the cloud: the cloud code from another phone brings its copy back through Load code's checks. */
+function renderCloudImport(cloudText: string): string {
+  return `<form class="card" data-form="cloud-import">
+      <label class="card-title" for="cloud-code">Load from the cloud</label>
+      <p class="muted small">Backed up to the cloud on another phone? Type its cloud code.</p>
+      <input id="cloud-code" name="cloud" class="field cloud-field" placeholder="XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocomplete="off" autocapitalize="characters" value="${esc(cloudText)}">
+      <div class="row-actions"><button type="submit" class="btn-secondary">Load from the cloud</button></div>
     </form>`;
 }
 

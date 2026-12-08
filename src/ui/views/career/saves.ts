@@ -1,4 +1,4 @@
-/** Game over, and the save-code screen (copy, backup file, back). */
+/** Game over, and the Saves screen: the backup code (copy, backup file) and cloud backup. */
 import type { Career } from '../../../sim/career';
 import { esc } from '../../html';
 import type { UiState } from '../../career/state';
@@ -29,21 +29,51 @@ export interface SaveSafetyView {
   lastBackup: string | null;
 }
 
-export function renderSaveCode(ui: UiState, safety: SaveSafetyView): string {
+/** What the Saves screen shows about cloud backup (game state lives in ../../career/cloud). */
+export interface CloudView {
+  on: boolean;
+  /** "Off", "Backed up 3 min ago" */
+  status: string;
+  info: string;
+  /** "K7QF-2MXP-9WCD-HT4R", or null before the first copy goes up. */
+  code: string | null;
+}
+
+/** The cloud part of the Saves screen; redrawn in place when a copy goes up. */
+export function renderCloud(cloud: CloudView): string {
+  return `<div class="card-title cloud-head">Cloud backup <span class="muted small">${esc(cloud.status)}</span></div>
+      <div class="setting-row cloud-switch">
+        <p class="muted small">${esc(cloud.info)}</p>
+        <div class="row-actions">
+          <button type="button" class="${cloud.on ? '' : 'btn-secondary'}" data-action="cloud-on" aria-pressed="${cloud.on}">On</button>
+          <button type="button" class="${cloud.on ? 'btn-secondary' : ''}" data-action="cloud-off" aria-pressed="${!cloud.on}">Off</button>
+        </div>
+      </div>
+      ${
+        cloud.code
+          ? `<div class="cloud-code"><span class="muted small">Your cloud code</span><b>${esc(cloud.code)}</b><button type="button" class="btn-secondary" data-action="cloud-copy">Copy</button></div>`
+          : ''
+      }
+      ${cloud.on ? '<div class="row-actions"><button type="button" class="btn-secondary" data-action="cloud-now">Back up now</button></div>' : ''}
+      <p class="muted small">On a new phone, open the title screen and use Load from the cloud with this code.</p>`;
+}
+
+export function renderSaveCode(ui: UiState, safety: SaveSafetyView, cloud: CloudView): string {
   return `<main class="shell">
     <section class="card">
-      <div class="card-title">Your save code</div>
+      <div class="card-title">Backup code</div>
       <p class="muted small">This code is the whole career. Keep it somewhere safe, then paste it on the title screen of any browser to carry on. It is long; copy all of it.</p>
-      <textarea id="save-code" class="field code-field" rows="8" readonly spellcheck="false">${esc(ui.saveCode)}</textarea>
+      <textarea id="save-code" class="field code-field" rows="5" readonly spellcheck="false">${esc(ui.saveCode)}</textarea>
       <p class="muted small">${ui.saveCode.length.toLocaleString('en-US')} characters.</p>
       <div class="row-actions">
         <button type="button" data-action="copy-code">Copy</button>
         <button type="button" class="btn-secondary" data-action="download-code">Save backup file</button>
-        <button type="button" class="btn-secondary" data-action="back">Back</button>
       </div>
       <p class="muted small">A backup file holds the same code. On a phone, choose Save to Files. Load it from the title screen with Load backup file.</p>
       <p class="muted small" data-last-backup>${safety.lastBackup ? `Last backup on this device: ${esc(safety.lastBackup)}.` : 'No backup of this career on this device yet.'}</p>
       <p class="muted small" data-storage-line${safety.storage ? '' : ' hidden'}>${esc(safety.storage)}</p>
     </section>
+    <section class="card" data-cloud>${renderCloud(cloud)}</section>
+    <p class="center"><button type="button" class="btn-secondary" data-action="back">Back</button></p>
   </main>`;
 }

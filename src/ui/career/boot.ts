@@ -19,7 +19,7 @@ export function bootCareer(root: HTMLElement): void {
   layer.id = 'ui-layer';
   // After a crash on the title screen the saved career is left out once, so the page can be used (1.2.6.0).
   const saved = titleIsSafeMode() ? null : loadTitleSummary();
-  const blank = { saved: null, error: null, importText: '', backup: null, confirm: null };
+  const blank = { saved: null, error: null, importText: '', cloudText: '', backup: null, confirm: null };
   try {
     layer.innerHTML = renderCareerTitle({ ...blank, saved });
   } catch {

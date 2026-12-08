@@ -83,7 +83,7 @@ import { renderReplayScreen } from '../views/career/replay';
 import { replayOf } from '../views/career/home';
 import { renderReview } from '../views/career/review';
 import { renderDeadline } from '../views/career/deadline';
-import { renderGameOver, renderSaveCode } from '../views/career/saves';
+import { renderCloud, renderGameOver, renderSaveCode, type CloudView } from '../views/career/saves';
 import { renderHelp, renderTip } from '../views/career/help';
 import { renderContact, renderWhatsNew } from '../views/career/contact';
 import { renderCredits } from '../views/career/credits';
@@ -106,6 +106,8 @@ import { audioHub, type Bus, type Mix } from '../../render/audio/hub';
 import { UiSounds } from '../../render/audio/uiSounds';
 import { OfficeAudio } from '../../render/audio/officeAudio';
 import { cuesFor, type CueState } from './uiSound';
+import { Cloud, showCloudCode } from './cloud';
+import { STORAGE_KEY } from '../../game/save';
 import { officeVisitor } from './office';
 import { HUB_TABS, LIVE_SPEEDS, MARKET_PAGE, PITCH_SPEEDS, STADIUM_PICKS, initialUi, storeHighlights, storeLiveFull, storeLivePitch, storeMatch3d, storeShowFps, storeMix, storeRadio, type HubTab, type LeagueTab, type LivePanel, type MarketView, type NewCareerDraft, type Screen, type StadiumPick, type UiState, type WeekRun } from './state';
 
@@ -227,6 +229,26 @@ export class CareerApp {
   private pendingImport: Career | null = null;
   /** The last backup made on this device (code copied, file saved, code loaded), for the reminder. */
   private lastBackup = loadLastBackup();
+  /**
+   * Cloud backup (./cloud.ts): off until the owner switches it on. Sends the stored ST1: save code
+   * once the game goes quiet, never during a week or a live match. Its settings and cloud code
+   * are the per-device key `seasonticket.cloud`, never part of the save.
+   */
+  private readonly cloud = new Cloud({
+    url: 'https://saves.longlight.games/v1/seasonticket/',
+    key: 'seasonticket.cloud',
+    backup: () => {
+      try {
+        return localStorage.getItem(STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    },
+    busy: () => this.weeks.playing || !!this.career?.liveMatch,
+    changed: () => this.showCloud(),
+  });
+  /** A cloud copy being loaded: once its career is in, this phone backs up to the same cloud code. */
+  private pendingCloud: { code: string; savedAt: number } | null = null;
   /** The backup reminder shows at most once per visit. */
   private nudged = false;
   /** When a confirm button was armed, and the last form sent: see CONFIRM_GAP_MS. */
@@ -411,9 +433,11 @@ export class CareerApp {
     if (ok) this.refreshSummary();
     // Now there is a career worth keeping: ask the browser not to clear it (once per page load).
     if (ok) void requestPersist();
+    // Cloud backup, when switched on: a copy goes up once the game goes quiet.
+    if (ok) this.cloud.soon();
     if (!ok && !this.saveWarned) {
       this.saveWarned = true;
-      this.ui.flash = { kind: 'error', text: 'This browser would not save the game. Use Menu → Save code to keep your progress.' };
+      this.ui.flash = { kind: 'error', text: 'This browser would not save the game. Use Menu → Saves to keep your progress.' };
     }
   }
 
@@ -778,10 +802,14 @@ export class CareerApp {
       case 'new':
         return ui.draft ? renderNewCareer(ui.draft) : renderCareerTitle(ui.title);
       case 'saveCode':
-        return renderSaveCode(ui, {
-          storage: storageLine(storageState()),
-          lastBackup: career ? lastBackupText(career, this.lastBackup) : null,
-        });
+        return renderSaveCode(
+          ui,
+          {
+            storage: storageLine(storageState()),
+            lastBackup: career ? lastBackupText(career, this.lastBackup) : null,
+          },
+          this.cloudView(),
+        );
       case 'gameOver':
         return renderGameOver(career);
       case 'help':
@@ -931,6 +959,7 @@ export class CareerApp {
       }
       case 'import-cancel':
         this.pendingImport = null;
+        this.pendingCloud = null;
         ui.title.confirm = null;
         return this.render();
       case 'restore-backup':
@@ -957,6 +986,13 @@ export class CareerApp {
         return this.render();
       case 'copy-code':
         return this.copyCode();
+      case 'cloud-on':
+      case 'cloud-off':
+        return this.cloud.setOn(action === 'cloud-on');
+      case 'cloud-now':
+        return this.cloud.now();
+      case 'cloud-copy':
+        return this.copyCloudCode();
       case 'download-code':
         return this.downloadCode();
       case 'load-file':
@@ -1407,6 +1443,7 @@ export class CareerApp {
 
   private handleForm(name: string, form: HTMLFormElement): void {
     if (name === 'import') return this.importCode(form);
+    if (name === 'cloud-import') return void this.importCloud(form);
     if (name === 'start-career') return this.startCareer();
     const career = this.career;
     if (!career) return;
@@ -1649,7 +1686,45 @@ export class CareerApp {
   private importCode(form: HTMLFormElement): void {
     const code = (form.elements.namedItem('code') as HTMLTextAreaElement | null)?.value ?? '';
     this.ui.title.importText = code;
+    this.pendingCloud = null;
     this.importText(code);
+  }
+
+  /** Load from the cloud: fetch the copy kept under a cloud code, then the same check and confirm as a pasted code. */
+  private async importCloud(form: HTMLFormElement): Promise<void> {
+    const text = (form.elements.namedItem('cloud') as HTMLInputElement | null)?.value ?? '';
+    this.ui.title.cloudText = text;
+    this.pendingCloud = null;
+    const found = await this.cloud.find(text);
+    if (this.ui.screen !== 'title') return;
+    if (!found.ok) {
+      this.ui.title.error = found.reason;
+      return this.showTitleError();
+    }
+    this.pendingCloud = { code: text, savedAt: found.savedAt };
+    // Someone else's data until decodeSave and its checks pass, like any pasted code.
+    this.importText(found.backup);
+  }
+
+  /** What the Saves screen shows about cloud backup. */
+  private cloudView(): CloudView {
+    const c = this.cloud.state;
+    return { on: c.on, status: this.cloud.status(), info: this.cloud.info(), code: c.code ? showCloudCode(c.code) : null };
+  }
+
+  /** Redraws the cloud part of the Saves screen in place (a re-render would drop the code's selection). */
+  private showCloud(): void {
+    const box = this.root.querySelector<HTMLElement>('[data-cloud]');
+    if (box && this.ui.screen === 'saveCode') box.innerHTML = renderCloud(this.cloudView());
+  }
+
+  private copyCloudCode(): void {
+    const code = this.cloud.state.code;
+    if (!code) return;
+    void copyText(showCloudCode(code), null).then((ok) => {
+      this.ui.flash = ok ? { kind: 'ok', text: 'Cloud code copied. Keep it somewhere safe.' } : { kind: 'error', text: 'Copy was blocked. Write the cloud code down instead.' };
+      this.flashOnly();
+    });
   }
 
   /** A backup file from the phone: its text goes through the same check and confirm as a pasted code. */
@@ -1704,8 +1779,12 @@ export class CareerApp {
     this.goHome();
     this.ui.title.error = null;
     this.ui.title.importText = '';
-    this.ui.flash = { kind: 'ok', text: 'Save code loaded.' };
+    const cloud = this.pendingCloud;
+    this.pendingCloud = null;
+    this.ui.title.cloudText = '';
+    this.ui.flash = { kind: 'ok', text: cloud ? 'Loaded from the cloud. This phone now backs up to the same cloud code.' : 'Save code loaded.' };
     this.save();
+    if (cloud) this.cloud.adopt(cloud.code, cloud.savedAt);
     this.refreshSummary();
     // The code came from somewhere the owner keeps it: that counts as a backup.
     this.noteBackedUp(career);
