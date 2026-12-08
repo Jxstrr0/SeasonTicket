@@ -12,7 +12,10 @@ const BADGE = '<span class="ll-supporter"><span class="ll-supporter__sun" aria-h
 
 export function supporterHtml(where: 'title' | 'credits'): string {
   const yes = isSupporter();
-  if (where === 'title') return yes ? `<p class="center">${BADGE}</p>` : '';
+  if (where === 'title')
+    return yes
+      ? `<p class="center">${BADGE}</p>`
+      : `<p class="center small"><a class="link" href="${esc(SIGN_IN_URL)}" target="_blank" rel="noopener">Longlight Supporter? Sign in</a></p>`;
   return `<div class="ll-supporter-line">
       ${yes ? `${BADGE}<p class="muted small">Thank you for supporting Longlight.</p>` : `<a class="link small" href="${esc(SIGN_IN_URL)}" target="_blank" rel="noopener">Longlight Supporter? Sign in</a>`}
       <p class="muted small">Thanks to everyone who supports Longlight.</p>

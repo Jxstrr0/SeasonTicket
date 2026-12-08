@@ -7,44 +7,68 @@ import { renderCrest } from './crest';
 import { GAME_VERSION } from '../../career/report';
 import { supporterHtml } from '../../career/supporterLine';
 
-export function renderCareerTitle(title: TitleState): string {
+const ICON = {
+  saves: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4z M5 8l2-3h10l2 3 M10 12h4"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+  help: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .8-1 1.5v.3"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/></svg>',
+};
+
+/**
+ * The title in the start screen layout every Longlight game shares (1.7.0.0, Kelbo, 8 December 2026; each game keeps
+ * its own look): one big button (Continue, or Start a career), this game's own extras, then Saves, Settings and Help
+ * in that order, then the studio foot. Saves opens the title's own saves page (load a code, a file or the cloud copy,
+ * bring back the career put aside). `places` is the Settings Saves card's count, for the dot on Saves; the first
+ * paint before the game loads (boot.ts) has none.
+ */
+export function renderCareerTitle(title: TitleState, places?: number): string {
   const { saved, error, importText, backup, confirm, cloudText } = title;
-  const continueCard = saved
-    ? `<div class="card continue-card">
-        ${renderCrest(saved.crest, 56)}
-        <div class="continue-info">
-          <div class="card-title">${esc(saved.club)}</div>
-          <div class="muted small">Season ${esc(saved.season)}</div>
-        </div>
-        <button type="button" data-action="continue">Continue</button>
-      </div>`
-    : '';
-  return `<main class="shell title-screen">
-    <header class="masthead">
-      <button type="button" class="btn-secondary title-settings" data-action="settings">Settings</button>
+  const savesOpen = !!title.saves || !!confirm;
+  const head = `<header class="masthead">
       <h1>Season Ticket</h1>
       <p class="tagline">Own the club. Hire the coach. Change the game from the touchline.</p>
     </header>
-    ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
-    ${continueCard}
-    <div class="card">
-      <div class="card-title">New career</div>
-      <p class="muted small">Pick a club in the Kestrel Football League, make it yours, and keep it solvent.</p>
-      <button type="button" data-action="new-career">${saved ? 'Start a new career' : 'Start a career'}</button>
-      ${saved ? '<p class="muted small">When you press Start, the saved career is put aside as a backup you can bring back here.</p>' : ''}
-    </div>
-    ${confirm && saved ? renderConfirm(confirm, saved) : renderImport(importText, !!saved) + renderCloudImport(cloudText)}
-    ${backup ? renderBackup(backup) : ''}
-    <p class="center row-actions title-links">
-      <button type="button" class="btn-secondary" data-action="help">How to play</button>
-      <button type="button" class="btn-secondary" data-action="contact">Report a problem</button>
+    ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}`;
+  if (savesOpen) {
+    return `<main class="shell title-screen">
+    ${head}
+    <section class="title-saves" aria-labelledby="title-saves-h">
+      <div class="title-saves-head"><button type="button" class="btn-secondary" data-action="title-saves-close">‹ Back</button><h2 id="title-saves-h">Saves</h2></div>
+      ${confirm && saved ? renderConfirm(confirm, saved) : renderImport(importText, !!saved) + renderCloudImport(cloudText)}
+      ${backup ? renderBackup(backup) : ''}
+      <p class="muted small">Backup codes, backup files and cloud backup for the career in play are in Settings, under Saves.</p>
+    </section>
+  </main>`;
+  }
+  const main = saved
+    ? `<button type="button" class="title-main continue-card" data-action="continue">
+        ${renderCrest(saved.crest, 52)}
+        <span class="continue-info"><b>Continue</b><span class="small">${esc(saved.club)} · Season ${esc(saved.season)}</span></span>
+      </button>`
+    : `<button type="button" class="title-main" data-action="new-career">
+        <span class="continue-info"><b>Start a career</b><span class="small">Pick a club in the Kestrel Football League, make it yours, keep it solvent</span></span>
+      </button>`;
+  const safe = places === undefined ? '' : places > 1 ? `safe in ${places} places` : 'only on this phone';
+  const dot = saved && places !== undefined ? `<i class="sdot${places > 1 ? '' : ' warn'}" aria-hidden="true"></i>` : '';
+  return `<main class="shell title-screen">
+    ${head}
+    ${main}
+    <div class="title-extras">
+      ${saved ? '<button type="button" class="btn-secondary" data-action="new-career">New career<span class="small">Yours is kept as a backup</span></button>' : ''}
       <button type="button" class="btn-secondary" data-action="whats-new">What's new</button>
       <button type="button" class="btn-secondary" data-action="credits">Credits</button>
-    </p>
-    <p class="center muted small">Version ${esc(GAME_VERSION)}</p>
-    ${supporterHtml('title')}
-    <p class="center small"><a class="link" href="#sandbox">League sandbox (watch a season, no club)</a></p>
-    <p class="center small"><a class="link" href="#engine-lab">Engine lab (preview of the new match engine)</a></p>
+      <button type="button" class="btn-secondary" data-action="contact">Report a problem</button>
+    </div>
+    <nav class="title-shared" aria-label="Saves, settings and help">
+      <button type="button" data-action="title-saves"${saved && safe ? ` aria-label="Saves, ${safe}"` : ''}>${ICON.saves}Saves${dot}</button>
+      <button type="button" data-action="settings">${ICON.settings}Settings</button>
+      <button type="button" data-action="help">${ICON.help}Help</button>
+    </nav>
+    ${backup ? `<p class="center muted small">${esc(backup.club)} is kept as a backup: bring it back from Saves.</p>` : ''}
+    <footer class="title-foot">
+      ${supporterHtml('title')}
+      <p class="center muted small">A Longlight Interactive game · v${esc(GAME_VERSION)}</p>
+      <p class="center small"><a class="link" href="#sandbox">League sandbox (watch a season, no club)</a> · <a class="link" href="#engine-lab">Engine lab</a></p>
+    </footer>
   </main>`;
 }
 
