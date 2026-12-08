@@ -10,6 +10,7 @@ import { PERIOD, type Side } from '../../sim/spatial/types';
 import tuning from '../../data/tuning/atmosphere.json';
 import { matchKits } from '../pitch2d';
 import { MomentWatch, type Moment } from './matchMoments';
+import { Announcer } from './announcer';
 import { MatchSound } from './matchSound';
 import { Ticker } from './ticker';
 
@@ -29,6 +30,8 @@ export function nightMatch(matchId: string, playoff: boolean): boolean {
 
 export class Atmosphere {
   readonly sound = new MatchSound();
+  /** The stadium announcer (1.9.0.0); the crowd dips under him. */
+  readonly pa = new Announcer();
   private readonly ticker = new Ticker();
   private readonly watch = new MomentWatch();
   private readonly fresh: Moment[] = [];
@@ -38,6 +41,10 @@ export class Atmosphere {
   private goals: { ms: number; side: Side }[] = [];
   /** Called when a goal reaches the screen (the 3D crowd jumps for a home goal). */
   onGoal: ((side: Side) => void) | null = null;
+
+  constructor() {
+    this.pa.onDuck = (level) => this.sound.duckForPa(level);
+  }
 
   /**
    * Match `m` is on screen, with the ticker inside `host` (null for none, as on the text-only
@@ -53,6 +60,7 @@ export class Atmosphere {
       this.skip(m);
     }
     this.sound.prepare();
+    this.pa.prepare();
   }
 
   /** Takes the ticker out of `host` (if it is there). */
@@ -67,6 +75,7 @@ export class Atmosphere {
     this.ticker.reset();
     this.ticker.el.remove();
     this.sound.stop();
+    this.pa.stop();
     this.goals.length = 0;
   }
 
@@ -75,6 +84,7 @@ export class Atmosphere {
     if (m !== this.m) return;
     this.watch.skip(m);
     this.sound.reset(m);
+    this.pa.reset(m);
     this.ticker.reset();
     this.goals.length = 0;
   }
@@ -84,6 +94,8 @@ export class Atmosphere {
     if (m !== this.m) return;
     this.fresh.length = 0;
     this.watch.observe(m, this.fresh);
+    // The announcer also watches for the added-time board, which is no moment of its own.
+    this.pa.observe(m, this.fresh);
     if (!this.fresh.length) return;
     this.sound.add(this.fresh, this.speed);
     this.ticker.add(m, this.fresh);
@@ -106,6 +118,7 @@ export class Atmosphere {
     this.speed = speed;
     this.observe(m);
     this.sound.play(m, atMs, running, now);
+    this.pa.play(atMs, speed, now);
     this.ticker.show(atMs, now, !running);
     while (this.goals.length && this.goals[0].ms <= atMs) {
       const g = this.goals.shift() as { side: Side };

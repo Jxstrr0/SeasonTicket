@@ -7,10 +7,13 @@
  * away end cheering in the distance. Which variant of a sound plays, and whether a home
  * crowd boos a foul, never touch the engine's random numbers. Between the big moments the home
  * end sings, and the away end sometimes answers; a derby is louder and sings more (Stage 7.2).
+ * At the final whistle the home crowd roars a win, applauds a draw and groans and boos a
+ * defeat (1.9.0.0), and rain or wind plays under it all on such a day.
  */
 import { audioHub } from '../../render/audio/hub';
 import { MatchAudio, type PlayOptions, type SoundKey } from '../../render/audio/matchAudio';
 import { LENGTH, depthOf, type SpatialMatch } from '../../sim/spatial/state';
+import { PERIOD } from '../../sim/spatial/types';
 import tuning from '../../data/tuning/atmosphere.json';
 import type { Moment } from './matchMoments';
 
@@ -93,6 +96,24 @@ export function soundsFor(mo: Moment): SoundCue[] {
   }
 }
 
+/**
+ * The home crowd at the end (1.9.0.0), a beat after the final whistle at `ms`: a roar for a
+ * home win (louder for a big one), polite applause for a draw, a groan and boos for a loss.
+ * `homeWon` settles a shootout (null when there wasn't one).
+ */
+export function fullTimeFor(ms: number, home: number, away: number, homeWon: boolean | null = null): SoundCue[] {
+  const F = T.fullTime;
+  const won = homeWon ?? home > away;
+  const lost = homeWon === null ? home < away : !homeWon;
+  if (won) return [{ ms, key: 'roar', prio: 4, gain: homeWon === null && home - away >= F.bigWinBy ? F.bigWin : F.win, delayS: F.afterS }];
+  if (lost)
+    return [
+      { ms, key: 'groan', prio: 4, gain: F.lossGroan, delayS: F.afterS },
+      { ms, key: 'boo', prio: 3, gain: F.lossBoo, delayS: F.afterS + F.booAfterS },
+    ];
+  return [{ ms, key: 'roar', prio: 3, gain: F.draw, delayS: F.afterS, rate: 0.96 }];
+}
+
 /** A derby, a match against a rival, or neither: how worked up the crowd is. */
 export type Rivalry = 'derby' | 'rival' | null;
 
@@ -119,6 +140,14 @@ export function exciteOf(m: SpatialMatch): number {
   const d = depthOf(m.poss, m.ball.x);
   const u = Math.max(0, Math.min(1, (d - E.from) / (E.to - E.from)));
   return m.poss === 0 ? u : u * E.awayWeight;
+}
+
+/** The final score if this whistle ended the match (null for half-time, or 90 minutes before extra time). */
+function endOf(m: SpatialMatch, note: string | undefined, side: number): { home: number; away: number; homeWon: boolean | null } | null {
+  if (m.period !== PERIOD.DONE) return null;
+  if (note === 'shootout') return { home: m.score[0], away: m.score[1], homeWon: side === 0 };
+  if (note === 'full' || note === 'etFull') return { home: m.score[0], away: m.score[1], homeWon: null };
+  return null;
 }
 
 export class MatchSound {
@@ -170,6 +199,7 @@ export class MatchSound {
       this.match = m;
       this.crowd = m.setup.crowd ?? 0.6;
       this.audio.setCrowd(this.crowd);
+      this.audio.setWeather(m.setup.weather ?? 'clear');
     }
   }
 
@@ -179,7 +209,14 @@ export class MatchSound {
     for (const mo of moments) {
       if (mo.kind === 'kick' && speed > T.kicksUpToSpeed) continue;
       for (const c of soundsFor(mo)) this.queue.push(c);
+      const end = this.match && mo.kind === 'event' && mo.event.kind === 'whistle' ? endOf(this.match, mo.event.note, mo.event.side) : null;
+      if (end) for (const c of fullTimeFor(mo.ms, end.home, end.away, end.homeWon)) this.queue.push(c);
     }
+  }
+
+  /** The crowd beds dip under the announcer (1.9.0.0). */
+  duckForPa(level: number): void {
+    this.audio.duckForPa(level);
   }
 
   /**

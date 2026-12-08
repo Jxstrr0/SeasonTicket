@@ -64,8 +64,50 @@
       "awayMinXg": 0.12,
       "postGain": 1
     },
+    "weather": {
+      "_about": "Rain and wind under the crowd (1.9.0.0), made in code: which loop each weather plays and how loud, on the Crowd slider. Snow is a soft wind; clear and heat are silent. While the match is paused the weather keeps going at pausedGain.",
+      "rain": { "sound": "rain", "gain": 0.32 },
+      "wind": { "sound": "wind", "gain": 0.34 },
+      "snow": { "sound": "wind", "gain": 0.12 },
+      "pausedGain": 0.7
+    },
+    "fullTime": {
+      "_about": "The home crowd at the final whistle (1.9.0.0), afterS after the whistle: a home win gets a roar (bigWin goals or more ahead: louder), a draw polite applause from the roar, a home loss a groan and then boos.",
+      "afterS": 0.5,
+      "win": 0.7,
+      "bigWin": 1,
+      "bigWinBy": 3,
+      "draw": 0.25,
+      "lossGroan": 0.7,
+      "lossBoo": 0.55,
+      "booAfterS": 1.1
+    },
     "awayRoar": 0.22,
     "kickPan": 0.6
+  },
+  "announcer": {
+    "_about": "The stadium announcer (1.9.0.0): the home club's PA voice, ElevenLabs lines in `folder` named by line id (docs/ANNOUNCER.md has the script). One line at a time on the Voice slider; the crowd beds dip to `duck` while he speaks and come back over `releaseS`. Each line waits `afterS` (real seconds) after its moment on screen, so the goal call comes once the roar is up and full time after the crowd's reaction; a line that can't start within `staleS` of its moment is dropped, and minor lines (added time, substitutions) only play up to `minorUpToSpeed` match seconds a real second. A goal or the final whistle cuts a minor line short over `cutS`. A side's substitutions within `subGapS` match seconds are one announcement.",
+    "folder": "assets/audio/pa/",
+    "gain": 1,
+    "duck": 0.5,
+    "releaseS": 0.9,
+    "gapS": 0.6,
+    "cutS": 0.18,
+    "afterS": { "intro": 0.8, "goal": 1.7, "added": 0.6, "half": 1.4, "extra": 1.6, "pens": 1.6, "full": 3.2, "sub": 1.5 },
+    "staleS": { "intro": 20, "goal": 5, "added": 4, "half": 8, "extra": 8, "pens": 8, "full": 10, "sub": 4 },
+    "prio": { "intro": 3, "goal": 5, "added": 2, "half": 3, "extra": 4, "pens": 4, "full": 4, "sub": 1 },
+    "minorUpToSpeed": 12,
+    "subGapS": 90,
+    "speaker": {
+      "_about": "How the voice sounds through the ground's speakers: cut below highpassHz and above lowpassHz, a lift of presenceDb at presenceHz, a compressor to keep it even, and two echoes off the far stands (delay in seconds, gain) with feedback through an echoLowpassHz filter.",
+      "highpassHz": 190,
+      "lowpassHz": 5600,
+      "presenceHz": 2800,
+      "presenceDb": 4,
+      "echoes": [[0.21, 0.26], [0.39, 0.16]],
+      "feedback": 0.22,
+      "echoLowpassHz": 2600
+    }
   },
   "ticker": {
     "_about": "The one-line commentary over the pitch: each line shows for showMs (shorter while another waits), lines older than staleMs are dropped, and at most `queue` wait.",

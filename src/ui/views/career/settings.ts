@@ -11,12 +11,13 @@ import { GAME_VERSION } from '../../career/report';
 import { whyHtml } from '../../career/whySupport';
 
 const SLIDERS = [
-  { bus: 'crowd', label: 'Crowd', hint: 'the match crowd and the office' },
+  { bus: 'crowd', label: 'Crowd', hint: 'the match crowd, the weather and the office' },
   { bus: 'effects', label: 'Effects', hint: 'whistle, ball, taps, knocks and the phone' },
   { bus: 'music', label: 'Music', hint: 'the office radio' },
+  { bus: 'voice', label: 'Announcer', hint: 'the stadium announcer on match day' },
 ] as const;
 
-/** Mute, the three volume sliders and the office radio (the Sound fold). */
+/** Mute, the four volume sliders and the office radio (the Sound fold). */
 export function renderSound(ui: UiState): string {
   const mix = ui.mix;
   return `<label class="check"><input type="checkbox" data-change="mix-on"${mix.muted ? '' : ' checked'}> Sound on</label>

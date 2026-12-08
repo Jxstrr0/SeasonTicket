@@ -16,7 +16,7 @@ const RATE = 44100;
 
 describe('made sounds', () => {
   it('are finite, never clip and are the same every time', () => {
-    for (const key of [...SYNTH_KEYS, 'room'] as const) {
+    for (const key of [...SYNTH_KEYS, 'room', 'rain', 'wind'] as const) {
       const x = synth(key, RATE);
       expect(x.length, key).toBeGreaterThan(RATE * 0.02);
       let peak = 0;
@@ -34,6 +34,28 @@ describe('made sounds', () => {
     const x = synth('room', RATE);
     expect(x.length).toBe(Math.round(audio.office.roomToneS * RATE));
     expect(Math.abs(x[x.length - 1] - x[0])).toBeLessThan(0.05);
+  });
+
+  it('rain and wind last their tuned lengths and loop without a click', () => {
+    for (const [key, s] of [['rain', audio.weather.rainS], ['wind', audio.weather.windS]] as const) {
+      const x = synth(key, RATE);
+      expect(x.length, key).toBe(Math.round(s * RATE));
+      // The jump across the seam is no bigger than the loop's own steps from sample to sample.
+      let biggest = 0;
+      for (let i = 1; i < x.length; i++) biggest = Math.max(biggest, Math.abs(x[i] - x[i - 1]));
+      expect(Math.abs(x[x.length - 1] - x[0]), key).toBeLessThanOrEqual(biggest);
+    }
+  });
+
+  it('every weather plays a made loop', () => {
+    const { pausedGain, ...beds } = atmosphere.sound.weather;
+    expect(pausedGain).toBeGreaterThan(0);
+    for (const [w, bed] of Object.entries(beds)) {
+      if (w === '_about') continue;
+      const b = bed as { sound: 'rain' | 'wind'; gain: number };
+      expect(['rain', 'wind'], w).toContain(b.sound);
+      expect(b.gain, w).toBeGreaterThan(0);
+    }
   });
 
   it('every made sound has a gain, and the ring is the longest', () => {
@@ -117,7 +139,7 @@ describe('sound mix setting', () => {
   it('starts at the default and is kept per device', () => {
     memory();
     expect(loadMix()).toEqual(audio.mix);
-    const mix = { muted: true, crowd: 0.2, effects: 0.9, music: 0 };
+    const mix = { muted: true, crowd: 0.2, effects: 0.9, music: 0, voice: 0.4 };
     storeMix(mix);
     expect(loadMix()).toEqual(mix);
   });
@@ -138,7 +160,7 @@ describe('sound mix setting', () => {
   it('mends a bad record and survives blocked storage', () => {
     const store = memory();
     store.set('seasonticket.audio', JSON.stringify({ muted: 'yes', crowd: 7, effects: 'loud', music: -1 }));
-    expect(loadMix()).toEqual({ muted: false, crowd: 1, effects: audio.mix.effects, music: 0 });
+    expect(loadMix()).toEqual({ muted: false, crowd: 1, effects: audio.mix.effects, music: 0, voice: audio.mix.voice });
     store.set('seasonticket.audio', '{not json');
     expect(loadMix()).toEqual(audio.mix);
     expect(loadRadio()).toBe(false);
@@ -167,6 +189,13 @@ describe('menu sound cues', () => {
     expect(cuesFor(quiet, quiet)).toEqual([]);
     const busy = { visitor: true, press: false, bids: 2, calls: 1, news: true };
     expect(cuesFor(busy, busy)).toEqual([]);
+  });
+
+  it('chime at the season review, a fanfare for a trophy, a sad fall for the sack', () => {
+    expect(cuesFor(quiet, { ...quiet, review: true })).toEqual(['chime']);
+    expect(cuesFor(quiet, { ...quiet, review: true, trophy: true })).toEqual(['fanfare']);
+    expect(cuesFor({ ...quiet, review: true }, { ...quiet, review: true })).toEqual([]);
+    expect(cuesFor(quiet, { ...quiet, gameOver: true })).toEqual(['sorrow']);
   });
 
   it('knock for a visitor, ring for an offer or call, page for the paper', () => {

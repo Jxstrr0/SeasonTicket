@@ -1,10 +1,11 @@
 {
-  "_about": "Sound outside the match engine's own crowd (Stage 7.2). mix: the starting volumes of the three sliders in the menu (0 to 1) and whether the sound starts muted. Crowd covers the match crowd and the office's room tone; effects the referee, the ball and the taps, knocks and rings; music the office radio. levels maps the old Off/Low/Medium/High setting onto the sliders for players who had it set.",
+  "_about": "Sound outside the match engine's own crowd (Stage 7.2). mix: the starting volumes of the three sliders in the menu (0 to 1) and whether the sound starts muted. Crowd covers the match crowd, the weather and the office's room tone; effects the referee, the ball and the taps, knocks and rings; music the office radio; voice the stadium announcer (1.9.0.0; older settings get the default). levels maps the old Off/Low/Medium/High setting onto the sliders for players who had it set.",
   "mix": {
     "muted": false,
     "crowd": 0.65,
     "effects": 0.65,
-    "music": 0.5
+    "music": 0.5,
+    "voice": 0.8
   },
   "oldLevels": {
     "off": 0,
@@ -13,14 +14,18 @@
     "high": 1
   },
   "ui": {
-    "_about": "Made-in-code sounds (src/render/audio/synth.ts) and their gains. A tap sounds at most once per tapGapMs. The war-room clock ticks every tickMs. The press cameras fire shutterBurst clicks spread over shutterSpreadMs.",
+    "_about": "Made-in-code sounds (src/render/audio/synth.ts) and their gains. build: a stadium project ordered. chime: the season review opens; fanfare instead when the club won the league or the playoffs; sorrow: the club is lost. A tap sounds at most once per tapGapMs. The war-room clock ticks every tickMs. The press cameras fire shutterBurst clicks spread over shutterSpreadMs.",
     "gain": {
       "tap": 0.22,
       "knock": 0.8,
       "ring": 0.45,
       "page": 0.5,
       "shutter": 0.4,
-      "tick": 0.14
+      "tick": 0.14,
+      "build": 0.7,
+      "chime": 0.5,
+      "fanfare": 0.55,
+      "sorrow": 0.5
     },
     "tapGapMs": 60,
     "tickMs": 1000,
@@ -34,6 +39,12 @@
     "crowd": 0.18,
     "crowdLowpassHz": 450,
     "fadeS": 1.2
+  },
+  "weather": {
+    "_about": "The match day's weather, made in code (synth.ts): the length in seconds of the rain and wind loops and how many close raindrops fall a second. How loud each weather plays is in atmosphere.json (sound.weather).",
+    "rainS": 8,
+    "windS": 10,
+    "dropsPerS": 28
   },
   "radio": {
     "_about": "The office radio's songs, played in turn (CC0, from OpenGameArt; see CREDITS.md). The radio's sound goes through a small speaker: below highpassHz and above lowpassHz is cut. gapS of quiet between songs.",
