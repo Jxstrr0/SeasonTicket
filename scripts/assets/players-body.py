@@ -53,6 +53,10 @@ NEXT = {"pelvis": "spine_01", "spine_01": "spine_02", "spine_02": "spine_03", "s
 for f in ("index", "middle", "ring", "pinky", "thumb"):
     NEXT.update({f"{f}_01": f"{f}_02", f"{f}_02": f"{f}_03", f"{f}_03": f"{f}_04_leaf"})
 UBC_NAME = {"Root": "root", "head": "Head"}
+# The top of the old Quaternius skulls (Blender space, metres), measured once with ubc_skull
+# before the office bodies were swapped too (1.12.0.0): the hair pieces were made for them,
+# and people.glb no longer holds the old bodies to measure.
+UBC_SKULL = {"m": (0.0, 0.0094, 1.8101), "f": (0.0, 0.0098, 1.7666)}
 
 
 def gl(v):
@@ -148,8 +152,14 @@ def evaluated(obj):
 
 
 
-def thin(me, names):
-    """Fewer vertices on the body (collapse), spread by THIN_*, weights carried along."""
+def thin(me, names, target=None, k_head=None, k_hand=None, k_limb=None, keep_hems=False):
+    """Fewer vertices on the body (collapse), spread by THIN_*, weights carried along.
+    keep_hems leaves a cloth's open edges and the ring of vertices next to them alone, so a
+    hem stays a smooth line."""
+    target = BODY_VERTS if target is None else target
+    k_head = THIN_HEAD if k_head is None else k_head
+    k_hand = THIN_HAND if k_hand is None else k_hand
+    k_limb = THIN_LIMB if k_limb is None else k_limb
     ob = bpy.data.objects.new("thin", me)
     bpy.context.scene.collection.objects.link(ob)
     for i in range(max(names) + 1):
@@ -161,8 +171,19 @@ def thin(me, names):
         kh = min(1.0, 2.0 * sum(g.weight for g in v.groups if names.get(g.group) in head))
         kf = min(1.0, 2.0 * sum(g.weight for g in v.groups if names.get(g.group) in hand))
         kl = min(1.0, sum(g.weight for g in v.groups if names.get(g.group, "").split("_")[0] in ("thigh", "calf", "upperarm", "lowerarm")))
-        w = 1.0 - (1 - THIN_HEAD) * kh - (1 - THIN_HAND) * kf - (1 - THIN_LIMB) * kl * (1 - kh) * (1 - kf)
+        w = 1.0 - (1 - k_head) * kh - (1 - k_hand) * kf - (1 - k_limb) * kl * (1 - kh) * (1 - kf)
         thin_g.add([v.index], max(0.0, w), "REPLACE")
+    if keep_hems:
+        count = {}
+        for e_ in me.edges:
+            count[e_.key] = 0
+        for p_ in me.polygons:
+            for k in p_.edge_keys:
+                count[k] = count.get(k, 0) + 1
+        edge0 = {k for k, c in count.items() if c == 1}
+        hem = {i for k in edge0 for i in k}
+        ring = {i for k in count if (k[0] in hem) != (k[1] in hem) for i in k}
+        thin_g.add(sorted(hem | ring), 0.0, "REPLACE")
     n0 = len(me.vertices)
     mod = ob.modifiers.new("thin", "DECIMATE")
     mod.decimate_type = "COLLAPSE"
@@ -177,7 +198,7 @@ def thin(me, names):
         mod.ratio = (lo + hi) / 2
         dg.update()
         n = len(ob.evaluated_get(dg).data.vertices)
-        if n > BODY_VERTS:
+        if n > target:
             hi = mod.ratio
         else:
             lo = mod.ratio
@@ -266,7 +287,7 @@ def main():
     # Where the head goes: MakeHuman's skull over the old skull (the hair pieces were made for it).
     mh_head = rig.matrix_world @ rig.data.bones["head"].head_local
     mh_sk = skull(human, "head", mh_head.z + 0.1)
-    old_sk = ubc_skull(ubc, gl(ubc["bones"]["Head"]).z + 0.15)
+    old_sk = Vector(UBC_SKULL["m"])
     head_target = mh_head + (old_sk - mh_sk)
     L.log(f"skull: MakeHuman top {mh_sk.z:.3f}, old {old_sk.z:.3f}; head moved {(old_sk - mh_sk).length * 100:.1f} cm")
 

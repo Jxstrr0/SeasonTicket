@@ -3,10 +3,14 @@
  * reporters and lenders. Each visitor stands for an unread inbox message;
  * tapping them opens it.
  *
- * Bodies and hair are Quaternius' Universal Base Characters (CC0) and the
- * moves are from their Universal Animation Library (CC0). The base bodies
- * have no clothes, so a small shader paints an outfit on by body region:
- * shoes, trousers, jacket, shirt and tie, with skin on the hands and head.
+ * The bodies (1.12.0.0) are a MakeHuman man in a suit and tie and a woman in a
+ * blouse and skirt (CC0, made by scripts/assets/visitors-body.py), hung on
+ * Quaternius' Universal Base Characters skeletons (CC0) and wearing their
+ * hair; the moves are from the Universal Animation Library (CC0). Each vertex
+ * says which part it is (skin, jacket, shirt, trousers, shoes, tie, eyes,
+ * brows) and how light its cloth is, and a small shader colours the parts in
+ * the visitor's outfit, so the same suit dresses a lender, an agent or the
+ * head coach in club colours.
  */
 import {
   AnimationClip,
@@ -15,7 +19,6 @@ import {
   Color,
   Group,
   LoopRepeat,
-  Matrix4,
   Mesh,
   MeshStandardMaterial,
   Object3D,
@@ -29,7 +32,7 @@ import {
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import officeTuning from '../../data/tuning/office.json';
 import type { Assets } from '../assets';
-import { addRest, restoreBoneNames, splitTrack } from '../rig';
+import { restoreBoneNames, splitTrack } from '../rig';
 import type { OfficeSnapshot, OfficeVisitorCall } from './types';
 
 interface RoleLook {
@@ -54,10 +57,10 @@ const PATH_IN: [number, number][] = [
 const DOOR_POINT = new Vector3(2.4, 0, -5);
 const DOOR_OPEN = -1.4;
 
-/** Body proportions in metres, measured from the models' rest pose. */
+/** Each body's root node in people.glb and the hair it may wear. */
 const BODIES = {
-  m: { node: 'body_m', waist: 1.0, neck: 1.5, wrist: 0.66, hair: ['hair_buzzed', 'hair_simpleparted', 'hair_long'] },
-  f: { node: 'body_f', waist: 0.98, neck: 1.46, wrist: 0.59, hair: ['hair_long', 'hair_buns', 'hair_simpleparted'] },
+  m: { node: 'body_m', hair: ['hair_buzzed', 'hair_simpleparted', 'hair_long'] },
+  f: { node: 'body_f', hair: ['hair_long', 'hair_buns', 'hair_simpleparted'] },
 } as const;
 type BodyKind = keyof typeof BODIES;
 
@@ -78,37 +81,36 @@ function pick<T>(r: () => number, list: readonly T[]): T {
   return list[Math.floor(r() * list.length) % list.length];
 }
 
+/** A number as a GLSL float literal (a bare "1" is an int there). */
+const glf = (n: number): string => n.toFixed(4);
+
+/** Each vertex's part (PART in visitors-body.py) is the red of its colour, its cloth's shade the green. */
 const CLOTHES_VERT = /* glsl */ `
-  attribute vec3 aRest;
-  varying vec3 vRest;
+  attribute vec4 color;
+  varying float vPart;
+  varying float vShade;
 `;
 
 const CLOTHES_FRAG = /* glsl */ `
-  varying vec3 vRest;
+  varying float vPart;
+  varying float vShade;
   uniform vec3 uSkin; uniform vec3 uJacket; uniform vec3 uShirt; uniform vec3 uTrousers;
-  uniform vec3 uShoes; uniform vec3 uTie; uniform float uHasTie;
-  uniform float uWaist; uniform float uNeck; uniform float uWrist;
+  uniform vec3 uShoes; uniform vec3 uTie; uniform vec3 uEye; uniform vec3 uIris; uniform vec3 uBrow;
 `;
 
 const CLOTHES_PAINT = /* glsl */ `
   {
-    float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.21;
-    float ax = abs(vRest.x);
-    float y = vRest.y;
-    vec3 cloth = uJacket;
-    bool skin = false;
-    if (y < 0.13) cloth = uShoes;
-    else if (y < uWaist) cloth = uTrousers;
-    else if (ax > uWrist || y > uNeck) skin = true;
-    else {
-      float vTop = uNeck - 0.03;
-      bool front = vRest.z > 0.02;
-      if (y > vTop - 0.05) cloth = uShirt;
-      else if (front && ax < (y - (uNeck - 0.34)) * 0.42) {
-        cloth = (uHasTie > 0.5 && ax < 0.022 + (vTop - y) * 0.04) ? uTie : uShirt;
-      }
-    }
-    diffuseColor.rgb = skin ? uSkin * clamp(lum, 0.6, 1.3) : cloth * mix(1.0, lum, 0.25);
+    int part = int(vPart + 0.5);
+    vec3 c = uSkin;
+    if (part == 1) c = uJacket;
+    else if (part == 2) c = uShirt;
+    else if (part == 3) c = uTrousers;
+    else if (part == 4) c = uShoes;
+    else if (part == 5) c = uTie;
+    else if (part == 6) c = uEye;
+    else if (part == 7) c = uIris;
+    else if (part == 8) c = uBrow;
+    diffuseColor.rgb = c * mix(${glf(V.shade[0])}, ${glf(V.shade[1])}, vShade);
   }
 `;
 
@@ -176,7 +178,6 @@ class Visitor {
     body.rotation.set(0, 0, 0);
     this.root.add(body);
     this.root.name = `visitor-${call.role}`;
-    const dims = BODIES[outfit.body];
 
     const bones = new Map<string, Bone>();
     body.traverse((o) => {
@@ -185,16 +186,7 @@ class Visitor {
       if (!m.isSkinnedMesh) return;
       m.frustumCulled = false;
       m.castShadow = castShadow;
-      const src = m.material as MeshStandardMaterial;
-      if (/eye/i.test(m.name) && !/brow/i.test(m.name)) return;
-      if (/brow/i.test(m.name)) {
-        const mat = src.clone();
-        mat.color = new Color(outfit.hairColor).multiplyScalar(1.6);
-        m.material = mat;
-        this.materials.push(mat);
-        return;
-      }
-      m.material = this.clothes(src, outfit, dims);
+      m.material = this.clothes(outfit);
     });
 
     // Hair is skinned to its own copy of the skeleton in the file; rebind it
@@ -234,30 +226,28 @@ class Visitor {
     this.root.rotation.y = this.heading;
   }
 
-  private clothes(src: MeshStandardMaterial, o: Outfit, dims: (typeof BODIES)[BodyKind]): MeshStandardMaterial {
-    const mat = src.clone();
-    mat.roughness = Math.max(mat.roughness, 0.7);
-    mat.metalness = 0;
+  private clothes(o: Outfit): MeshStandardMaterial {
+    const mat = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, metalness: 0 });
     const u = {
       uSkin: { value: new Color(o.skin) },
       uJacket: { value: new Color(o.jacket) },
       uShirt: { value: new Color(o.shirt) },
       uTrousers: { value: new Color(o.trousers) },
       uShoes: { value: new Color(V.shoes) },
-      uTie: { value: new Color(o.tie ?? '#000000') },
-      uHasTie: { value: o.tie ? 1 : 0 },
-      uWaist: { value: dims.waist },
-      uNeck: { value: dims.neck },
-      uWrist: { value: dims.wrist },
+      // With no tie, the tie is the shirt's placket.
+      uTie: { value: new Color(o.tie ?? o.shirt) },
+      uEye: { value: new Color(V.eye) },
+      uIris: { value: new Color(V.iris) },
+      uBrow: { value: new Color(o.hairColor) },
     };
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, u);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${CLOTHES_VERT}`)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = aRest;');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = color.r * 255.0;\nvShade = color.g;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\n${CLOTHES_FRAG}`)
-        .replace('#include <map_fragment>', `#include <map_fragment>\n${CLOTHES_PAINT}`);
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${CLOTHES_PAINT}`);
     };
     mat.customProgramCacheKey = () => 'office-visitor-clothes';
     this.materials.push(mat);
@@ -363,11 +353,8 @@ export class Visitors {
         const node = people.scene.getObjectByName(BODIES[kind].node);
         if (!node) throw new Error(`people.glb is missing ${BODIES[kind].node}`);
         const boneNames = new Set<string>();
-        const inv = new Matrix4().copy(node.matrixWorld).invert();
         node.traverse((o) => {
           if ((o as Bone).isBone) boneNames.add(o.name);
-          const m = o as SkinnedMesh;
-          if (m.isSkinnedMesh && !m.geometry.getAttribute('aRest')) addRest(m, inv);
         });
         bodies.set(kind, { kind, body: node, boneNames });
       }
