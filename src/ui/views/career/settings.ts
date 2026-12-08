@@ -7,7 +7,8 @@
 import { cls, each, esc } from '../../html';
 import type { UiState } from '../../career/state';
 import { QUALITY_OPTIONS } from '../../../render/quality';
-import { GAME_VERSION, SUPPORT_URL } from '../../career/report';
+import { GAME_VERSION } from '../../career/report';
+import { whyHtml } from '../../career/whySupport';
 
 const SLIDERS = [
   { bus: 'crowd', label: 'Crowd', hint: 'the match crowd and the office' },
@@ -89,9 +90,9 @@ export function displaySummary(ui: UiState): string {
   return `${q ? q.label : 'Medium'}${ui.showFps ? ' · frame rate' : ''}`;
 }
 
-/** The foot of both: the studio's tip page and the version line. */
+/** The foot of both: why support (the plain Support Longlight link for a Supporter) and the version line. */
 export function renderMenuFoot(): string {
-  return `<a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">Support Longlight</a>
+  return `${whyHtml('menu', 'Support Longlight')}
     <p class="center muted small">Season Ticket ${esc(GAME_VERSION)} · © 2026 Kelbo / Longlight Interactive</p>`;
 }
 
