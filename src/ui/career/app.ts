@@ -88,7 +88,7 @@ import { renderHelp, renderTip } from '../views/career/help';
 import { renderContact, renderWhatsNew } from '../views/career/contact';
 import { renderCredits } from '../views/career/credits';
 import { openCareerPassport, syncPassport } from './passport';
-import { renderSettings } from '../views/career/settings';
+import { renderSettings, type SavesView } from '../views/career/settings';
 import { buildReport, deviceSummary } from './report';
 import { checkStorage, deliverBackupFile, lastBackupText, loadLastBackup, needsBackupReminder, noteBackup, readBackupFile, requestPersist, storageLine, storageState } from './saveSafety';
 import { hasCrashed, setCrashOnTitle, setCrashWhere, showCrash, titleIsSafeMode } from './crash';
@@ -231,6 +231,8 @@ export class CareerApp {
   private pendingImport: Career | null = null;
   /** The last backup made on this device (code copied, file saved, code loaded), for the reminder. */
   private lastBackup = loadLastBackup();
+  /** True while the Saves screen was opened from the in-career menu, so Back returns to it. */
+  private savesFromMenu = false;
   /**
    * Cloud backup (./cloud.ts): off until the owner switches it on. Sends the stored ST1: save code
    * once the game goes quiet, never during a week or a live match. Its settings and cloud code
@@ -814,6 +816,7 @@ export class CareerApp {
             lastBackup: career ? lastBackupText(career, this.lastBackup) : null,
           },
           this.cloudView(),
+          this.savesFromMenu ? '‹ Menu' : ui.returnTo === 'settings' ? '‹ Settings' : 'Back',
         );
       case 'gameOver':
         return renderGameOver(career);
@@ -826,7 +829,7 @@ export class CareerApp {
       case 'credits':
         return renderCredits();
       case 'settings':
-        return renderSettings(ui);
+        return renderSettings(ui, this.savesView());
       default:
         break;
     }
@@ -835,7 +838,7 @@ export class CareerApp {
     if (ui.screen === 'replay') return renderReplayScreen(career, ui);
     if (ui.screen === 'review') return renderReview(career);
     if (ui.screen === 'deadline') return renderDeadline(career, ui);
-    return renderHub(career, ui);
+    return renderHub(career, ui, this.savesView());
   }
 
   private show(screen: UiState['screen']): void {
@@ -1019,8 +1022,22 @@ export class CareerApp {
       case 'back':
         // Settings returns to where it was opened; a page opened from Settings returns to it.
         if (ui.screen === 'settings') return this.show(this.settingsFrom);
+        // The Saves screen opened from the in-career menu goes back to the menu.
+        if (ui.screen === 'saveCode' && this.savesFromMenu && this.career) {
+          this.savesFromMenu = false;
+          this.show(ui.returnTo);
+          ui.menuOpen = true;
+          return this.render();
+        }
         if (ui.returnTo === 'settings') return this.show('settings');
         return this.show(this.career ? ui.returnTo : 'title');
+      case 'fold':
+        // One fold open at a time in Settings and the menu; tapping the open one closes it.
+        ui.fold = ui.fold === d.fold ? null : (d.fold ?? null);
+        this.render();
+        // Closing a long fold above can leave the one just opened off the screen.
+        this.root.querySelector('.mfold.open')?.scrollIntoView({ block: 'nearest' });
+        return;
       case 'settings':
         if (ui.screen !== 'settings') this.settingsFrom = INFO_SCREENS.includes(ui.screen) ? 'title' : ui.screen;
         return this.show('settings');
@@ -1095,9 +1112,12 @@ export class CareerApp {
       case 'save-code':
         this.save();
         ui.saveCode = encodeSave(career);
+        // From a row of the Saves card in the menu, Back returns to the menu (1.6.0.0).
+        this.savesFromMenu = ui.menuOpen;
         ui.returnTo = ui.screen === 'saveCode' ? 'hub' : ui.screen;
         ui.backupNudge = false;
         this.show('saveCode');
+        if (d.part === 'cloud') this.root.querySelector('[data-cloud]')?.scrollIntoView({ block: 'start' });
         void checkStorage().then(() => this.showStorageLine());
         return;
       case 'next-week':
@@ -1721,6 +1741,26 @@ export class CareerApp {
   }
 
   /** What the Saves screen shows about cloud backup. */
+  /** What the Saves card at the top of Settings and the menu says (shared Longlight layout, 1.6.0.0). */
+  private savesView(): SavesView {
+    const career = this.career;
+    const cloud = this.cloud.state;
+    const status = this.cloud.status();
+    const working = cloud.on && status !== 'Offline' && status !== 'Not sent';
+    // The cloud counts as a place once a copy has gone up ("Backed up ...").
+    const cloudOk = working && !!cloud.code && !!cloud.last;
+    const made = career ? lastBackupText(career, this.lastBackup) : null;
+    const recent = !!made && !!this.lastBackup && Date.now() - this.lastBackup.at < 30 * 86_400_000;
+    return {
+      phone: career ? 'Saves after every action' : null,
+      code: made ? `Made ${made}` : 'Not made yet',
+      codeOk: !!made,
+      cloud: cloud.on ? status : 'Off · keeps a free copy online',
+      cloudOk: working,
+      places: 1 + (recent ? 1 : 0) + (cloudOk ? 1 : 0),
+    };
+  }
+
   private cloudView(): CloudView {
     const c = this.cloud.state;
     return { on: c.on, status: this.cloud.status(), info: this.cloud.info(), code: c.code ? showCloudCode(c.code) : null };

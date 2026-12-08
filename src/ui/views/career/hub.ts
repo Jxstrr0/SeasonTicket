@@ -3,10 +3,9 @@ import { C, LADDER_NAMES, type StoryPace, matchLock, money, transferWindowOpen, 
 import { cls, each, esc } from '../../html';
 import { weekLabel } from '../../model';
 import { HUB_TABS, type HubTab, type UiState } from '../../career/state';
-import { renderDeviceSettings } from './settings';
+import { type SavesView, displaySummary, renderDisplay, renderFold, renderMenuFoot, renderSavesCard, renderSound, renderTips, soundSummary } from './settings';
 import { MATCH_MODES } from './newCareer';
 import { renderCrest } from './crest';
-import { GAME_VERSION, SUPPORT_URL } from '../../career/report';
 import { renderHome } from './home';
 import { renderSquad } from './squad';
 import { renderLineup } from './lineup';
@@ -90,16 +89,19 @@ function renderTopBar(career: Career, ui: UiState): string {
   </header>`;
 }
 
-function renderMenu(career: Career, ui: UiState): string {
+/** What the Saves card says when the app hasn't said otherwise (tests, first draw). */
+export const PLAIN_SAVES: SavesView = { phone: 'Saves after every action', code: 'Not made yet', codeOk: false, cloud: 'Off · keeps a free copy online', cloudOk: false, places: 1 };
+
+/**
+ * The in-career menu, in the shared Longlight layout (1.6.0.0): Close and Quit at the top, the
+ * Saves card, then the folds Sound, Display, Game, Help and about, one open at a time.
+ */
+function renderMenu(career: Career, ui: UiState, saves: SavesView): string {
   if (!ui.menuOpen) return '';
   const mode = career.delegation.matchMode;
-  return `<div class="menu-sheet card" role="dialog" aria-label="Menu">
-    <div class="menu-row menu-top">
-      <button type="button" class="btn-secondary" data-action="help">Help</button>
-      <button type="button" class="btn-secondary" data-action="menu">Close</button>
-    </div>
-    <h2 class="menu-heading">Career</h2>
-    <div class="card-title">Match-day mode</div>
+  const modeLabel = MATCH_MODES.find((m) => m.id === mode)?.label ?? '';
+  const paceLabel = PACE_OPTIONS.find((o) => o.id === career.story.pace)?.label ?? '';
+  const game = `<div class="card-title">Match-day mode</div>
     <div class="segmented stack" role="group">
       ${each(MATCH_MODES, (m) => `<button type="button" class="${cls('seg', m.id === mode && 'on')}" data-action="set-mode" data-mode="${esc(m.id)}" aria-pressed="${m.id === mode}"><strong>${esc(m.label)}</strong><span class="small">${esc(m.hint)}</span></button>`)}
     </div>
@@ -109,22 +111,25 @@ function renderMenu(career: Career, ui: UiState): string {
     </div>
     <p class="muted small">How often people bring you decisions. Normal is one or two a week, more in transfer windows.</p>
     <label class="check"><input type="checkbox" data-change="auto-lineup"${career.delegation.autoLineup ? ' checked' : ''}> Head coach picks the lineup each week</label>
-    <h2 class="menu-heading">Settings</h2>
-    <p class="muted small">For this device, not the career. Also on the title screen.</p>
-    ${renderDeviceSettings(ui)}
-    <div class="menu-row">
-      <button type="button" class="btn-secondary" data-action="save-code">Saves</button>
-      <button type="button" class="btn-secondary" data-action="to-title">Quit to title</button>
-      <button type="button" class="btn-secondary" data-action="menu">Close</button>
-    </div>
-    <p class="muted small">The game saves itself after every action.</p>
-    <div class="menu-row">
+    ${renderTips(ui)}`;
+  const help = `<div class="menu-row">
+      <button type="button" class="btn-secondary" data-action="help">Help</button>
       <button type="button" class="btn-secondary" data-action="contact">Report a problem</button>
       <button type="button" class="btn-secondary" data-action="whats-new">What's new</button>
       <button type="button" class="btn-secondary" data-action="credits">Credits</button>
     </div>
-    <p class="muted small">Season Ticket version ${esc(GAME_VERSION)}, by Longlight Interactive.</p>
-    <a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">Support Longlight</a>
+    <p class="muted small">Sound, display and tips belong to this device, not the career, and are also on the title screen's Settings.</p>`;
+  return `<div class="menu-sheet card" role="dialog" aria-label="Menu">
+    <div class="menu-row menu-top">
+      <button type="button" data-action="menu">Close</button>
+      <button type="button" class="btn-secondary" data-action="to-title">Quit to title</button>
+    </div>
+    ${renderSavesCard(saves)}
+    ${renderFold(ui, 'sound', 'Sound', soundSummary(ui), renderSound(ui))}
+    ${renderFold(ui, 'display', 'Display', displaySummary(ui), renderDisplay(ui))}
+    ${renderFold(ui, 'game', 'Game', `${modeLabel} · ${paceLabel} pace`, game)}
+    ${renderFold(ui, 'help', 'Help and about', "help, report a problem, what's new", help)}
+    ${renderMenuFoot()}
   </div>`;
 }
 
@@ -195,16 +200,16 @@ function renderTab(career: Career, ui: UiState): string {
   }
 }
 
-export function renderHub(career: Career, ui: UiState): string {
+export function renderHub(career: Career, ui: UiState, saves: SavesView = PLAIN_SAVES): string {
   // In the office the 3D room fills the screen behind the frame; the desk objects are the menu.
   if (ui.inOffice) {
     return `${renderTopBar(career, ui)}
-  ${renderMenu(career, ui)}
+  ${renderMenu(career, ui, saves)}
   ${renderTabs(career, ui)}
   <div class="office-hud">${renderFlash(ui)}${renderBackupNudge(ui)}${renderScene(career, ui)}</div>`;
   }
   return `${renderTopBar(career, ui)}
-  ${renderMenu(career, ui)}
+  ${renderMenu(career, ui, saves)}
   ${renderTabs(career, ui)}
   <main class="shell hub">${renderFlash(ui)}${renderBackupNudge(ui)}${renderTab(career, ui)}</main>`;
 }

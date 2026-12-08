@@ -350,6 +350,8 @@ export interface UiState {
   replayId: string | null;
   flash: Flash | null;
   menuOpen: boolean;
+  /** The one open fold in Settings and the in-career menu ('sound', 'display', 'game', 'help'), or null. */
+  fold: string | null;
   /** An action waiting for a second tap, such as "release:p123". */
   pendingConfirm: string | null;
   /** True while "Sim to season end" steps through weeks. */
@@ -412,6 +414,7 @@ export function initialUi(): UiState {
     replayId: null,
     flash: null,
     menuOpen: false,
+    fold: null,
     pendingConfirm: null,
     simming: false,
     weekRun: null,
