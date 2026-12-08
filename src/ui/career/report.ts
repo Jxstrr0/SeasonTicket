@@ -5,6 +5,8 @@
 import VERSION from '../../data/meta/version.json';
 
 export const CONTACT_URL = 'https://longlight.games/#contact-heading';
+/** The studio's tip page: the Support Longlight link in the menu, on the season review and on the game-over screen opens it in a new tab. */
+export const SUPPORT_URL = 'https://longlight.games/support.html';
 /**
  * The website's message box takes this many characters. A save code is 100,000 or more,
  * so a report never carries the save: the screens say how to send it another way.

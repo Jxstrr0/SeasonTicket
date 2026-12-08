@@ -1,10 +1,14 @@
-/** The season review: where the club finished, the money, past seasons, and the way into the off-season. */
+/**
+ * The season review: where the club finished, the money, past seasons, and the way into the off-season.
+ * At its foot, a quiet Support Longlight link to the studio's tip page (1.3.1.0).
+ */
 import { ledgerTotals, money, userBooks, userTeam, type Career, type SeasonHistoryEntry } from '../../../sim/career';
 import { renderPlayoffs } from '../bracket';
 import { renderSummary } from '../summary';
 import { renderTable } from '../table';
 import { cls, each, esc, num } from '../../html';
 import { renderCrest } from './crest';
+import { SUPPORT_URL } from '../../career/report';
 
 const PLAYOFF_TEXT: Record<SeasonHistoryEntry['playoff'], string> = {
   none: 'Missed the playoffs',
@@ -67,5 +71,6 @@ export function renderReview(career: Career): string {
       <div>${renderPlayoffs(season)}</div>
     </div>
     ${renderHistory(career.history)}
+    <a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">Support Longlight</a>
   </main>`;
 }
