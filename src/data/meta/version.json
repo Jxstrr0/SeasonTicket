@@ -1,7 +1,14 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.7.0.0",
+  "version": "1.8.0.0",
   "notes": [
+    {
+      "version": "1.8.0.0",
+      "date": "2026-12-08",
+      "lines": [
+        "A few quiet lines say why someone might support Longlight: one at the foot of the title screen, one at the foot of the menu, and one under the Last match card after a win, once a visit. Each opens the studio's support page. Longlight Supporters never see them."
+      ]
+    },
     {
       "version": "1.7.0.0",
       "date": "2026-12-08",

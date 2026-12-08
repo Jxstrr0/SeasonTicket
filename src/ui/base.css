@@ -826,6 +826,9 @@ label .field { color: var(--text); }
   min-height: 44px; margin-top: 6px;
   font-size: 0.85rem; color: var(--muted); text-decoration: underline;
 }
+/* The why-support lines (src/ui/career/whySupport.ts): a quiet sentence, only its key words underlined. */
+.why-line { text-decoration: none; text-align: center; line-height: 1.4; padding: 4px 8px; }
+.why-line u { text-decoration: underline; text-underline-offset: 2px; }
 :is(.home-grid, .club-grid, .money-grid, .review-grid, .live-grid, .lineup-grid) > .card + .card { margin-top: 0; }
 .pick-name { grid-column: 1; grid-row: 1; }
 .deal-list + .card-title { margin-top: 16px; }

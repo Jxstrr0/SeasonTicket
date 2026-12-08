@@ -29,7 +29,7 @@ describe('settings', () => {
     const html = renderSettings({ ...initialUi(), screen: 'settings' }, PLAIN_SAVES);
     expect(html).toContain('<h1>Settings</h1>');
     expect(html).toContain('data-action="back"');
-    const at = order(html, ['class="card msaves"', 'data-fold="sound"', 'data-fold="display"', 'data-fold="game"', 'data-fold="help"', 'Support Longlight']);
+    const at = order(html, ['class="card msaves"', 'data-fold="sound"', 'data-fold="display"', 'data-fold="game"', 'data-fold="help"', 'longlight.games/support.html']);
     for (let i = 1; i < at.length; i++) expect(at[i]).toBeGreaterThan(at[i - 1]);
     expect(html).toContain('Only on this phone');
     for (const hook of [...SOUND_HOOKS, ...DISPLAY_HOOKS, ...TIP_HOOKS]) expect(html).not.toContain(hook);

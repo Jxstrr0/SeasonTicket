@@ -1,0 +1,39 @@
+/**
+ * The "why support" lines (Kelbo, 8 December 2026): three short, quiet lines that say why someone
+ * might back Longlight, each one link to the studio's tip page. A studio piece, never pushy:
+ *   title  the title screen's foot
+ *   menu   the foot of the menu and of Settings, in place of the bare Support Longlight link
+ *   win    the Home tab's Last match card after a win, for one win a visit
+ * A Longlight Supporter never sees them (./supporter.ts): the title line is left out, and the menu
+ * line goes back to the plain Support Longlight link. The app draws the screen again when the
+ * answer changes. Fixed strings only; nothing is stored.
+ */
+import { esc } from '../html';
+import { SUPPORT_URL } from './report';
+import { isSupporter } from './supporter';
+
+export type WhyWhere = 'title' | 'menu' | 'win';
+
+/** Each line in three parts: before, the underlined words, after. */
+const LINES: Record<WhyWhere, [string, string, string]> = {
+  title: ['Longlight is one person on the prairies. ', 'Supporters keep the lights on', ', and get 6 more games.'],
+  menu: ['Enjoying this? ', 'Supporters fund the next update', ', plus a little extra in every game.'],
+  win: ['Nice run! If this game gave you a good break, you can ', 'back it here', '.'],
+};
+
+/** A why-support line as one link; `plain` is what a Supporter sees instead ('' for nothing). */
+export function whyHtml(where: WhyWhere, plain = ''): string {
+  if (isSupporter()) return plain ? `<a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">${esc(plain)}</a>` : '';
+  const [before, mid, after] = LINES[where];
+  return `<a class="support-link why-line" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener"><span>${esc(before)}<u>${esc(mid)}</u>${esc(after)}</span></a>`;
+}
+
+// The win line belongs to one match: the first win the Last match card shows this visit, and it
+// stays on that card while it is the last match.
+let winId: string | null = null;
+
+/** True when this last match, a win, is the one that carries the win line. */
+export function winLineFor(matchId: string, won: boolean): boolean {
+  if (winId === null && won && !isSupporter()) winId = matchId;
+  return winId === matchId && !isSupporter();
+}

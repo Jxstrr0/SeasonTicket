@@ -6,6 +6,7 @@ export type TitleState = UiState['title'];
 import { renderCrest } from './crest';
 import { GAME_VERSION } from '../../career/report';
 import { supporterHtml } from '../../career/supporterLine';
+import { whyHtml } from '../../career/whySupport';
 
 const ICON = {
   saves: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4z M5 8l2-3h10l2 3 M10 12h4"/></svg>',
@@ -65,6 +66,7 @@ export function renderCareerTitle(title: TitleState, places?: number): string {
     </nav>
     ${backup ? `<p class="center muted small">${esc(backup.club)} is kept as a backup: bring it back from Saves.</p>` : ''}
     <footer class="title-foot">
+      ${whyHtml('title')}
       ${supporterHtml('title')}
       <p class="center muted small">A Longlight Interactive game · v${esc(GAME_VERSION)}</p>
       <p class="center small"><a class="link" href="#sandbox">League sandbox (watch a season, no club)</a> · <a class="link" href="#engine-lab">Engine lab</a></p>

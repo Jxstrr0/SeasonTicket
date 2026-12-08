@@ -26,6 +26,7 @@ import { resultNotes } from '../results';
 import { renderWaiting } from './story';
 import { renderOngoing, rivalPill } from './parts';
 import { renderDeadlineCard } from './deadline';
+import { whyHtml, winLineFor } from '../../career/whySupport';
 
 function ordinal(n: number): string {
   const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
@@ -138,6 +139,7 @@ function renderLastMatch(career: Career, ui: UiState): string {
       <button type="button" class="btn-secondary" data-action="open-report">Match report</button>
       ${watch ? `<button type="button" class="btn-secondary" data-action="watch-2d" data-id="${esc(match.id)}">Watch in 2D</button>` : ''}
     </div>
+    ${winLineFor(match.id, won) ? whyHtml('win') : ''}
   </section>`;
 }
 
