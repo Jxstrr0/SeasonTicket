@@ -6,7 +6,7 @@ import { HUB_TABS, type HubTab, type UiState } from '../../career/state';
 import { renderDeviceSettings } from './settings';
 import { MATCH_MODES } from './newCareer';
 import { renderCrest } from './crest';
-import { GAME_VERSION } from '../../career/report';
+import { GAME_VERSION, SUPPORT_URL } from '../../career/report';
 import { renderHome } from './home';
 import { renderSquad } from './squad';
 import { renderLineup } from './lineup';
@@ -124,6 +124,7 @@ function renderMenu(career: Career, ui: UiState): string {
       <button type="button" class="btn-secondary" data-action="credits">Credits</button>
     </div>
     <p class="muted small">Season Ticket version ${esc(GAME_VERSION)}, by Longlight Interactive.</p>
+    <a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">Support Longlight</a>
   </div>`;
 }
 

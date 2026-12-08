@@ -2,6 +2,7 @@
 import type { Career } from '../../../sim/career';
 import { esc } from '../../html';
 import type { UiState } from '../../career/state';
+import { SUPPORT_URL } from '../../career/report';
 import { renderHistory } from './review';
 
 export function renderGameOver(career: Career | null): string {
@@ -16,6 +17,7 @@ export function renderGameOver(career: Career | null): string {
       </div>
     </section>
     ${career ? renderHistory(career.history) : ''}
+    <a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">Support Longlight</a>
   </main>`;
 }
 

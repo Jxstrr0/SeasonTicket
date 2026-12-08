@@ -794,6 +794,13 @@ label .field { color: var(--text); }
 .review-head p { margin: 0; }
 .game-over h1 { margin-top: 0; }
 .review .summary-card { margin-bottom: 0; }
+/* The Support Longlight link at the foot of the season review, game over and the in-career menu: quiet,
+   underlined, and a full 44 px tall for a thumb. It opens the studio's tip page in a new tab. */
+.support-link {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 44px; margin-top: 6px;
+  font-size: 0.85rem; color: var(--muted); text-decoration: underline;
+}
 :is(.home-grid, .club-grid, .money-grid, .review-grid, .live-grid, .lineup-grid) > .card + .card { margin-top: 0; }
 .pick-name { grid-column: 1; grid-row: 1; }
 .deal-list + .card-title { margin-top: 16px; }
