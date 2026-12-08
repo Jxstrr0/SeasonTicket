@@ -1,10 +1,11 @@
 /**
- * The 22 players on the 3D pitch. Each is a clone of the footballer in players.glb: the
- * office's base body (Quaternius' Universal Base Characters, CC0) wearing a kit modelled over
- * it in Blender (scripts/assets/players-kit.py), on the same skeleton, running the Universal
- * Animation Library's gaits (CC0). Each vertex says which part of the kit it is and a shader
- * colours it in the club's colours; hair and skin come from a hash of the player's id, so a
- * player looks the same every match.
+ * The 22 players on the 3D pitch. Each is a clone of the footballer in players.glb: a
+ * MakeHuman body (CC0, fitted to the office's Quaternius skeleton by
+ * scripts/assets/players-body.py, 1.11.0.0) wearing a kit modelled over it in Blender
+ * (scripts/assets/players-kit.py), on the same skeleton, running the Universal Animation
+ * Library's gaits (CC0). Each vertex says which part of the kit it is and a shader colours it
+ * in the club's colours (and the eyes and brows); hair and skin come from a hash of the
+ * player's id, so a player looks the same every match.
  *
  * Gaits blend by ground speed: idle, walk, jog, sprint. The three running clips share one
  * stride phase, so blending between them never puts the legs out of step. Actions (kicks,
@@ -131,6 +132,17 @@ function shareSkeleton(hair: SkinnedMesh, body: SkinnedMesh): boolean {
   return true;
 }
 
+/** Pushes every vertex of `g` out along its normal by `d` metres. */
+function puff(g: BufferGeometry, d: number): void {
+  const pos = g.getAttribute('position');
+  const nor = g.getAttribute('normal');
+  if (!nor || !d) return;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setXYZ(i, pos.getX(i) + nor.getX(i) * d, pos.getY(i) + nor.getY(i) * d, pos.getZ(i) + nor.getZ(i) * d);
+  }
+  pos.needsUpdate = true;
+}
+
 /** Loads the body, hair and gaits once per view. */
 export async function loadPlayerTemplates(assets: Assets): Promise<PlayerTemplates> {
   const [players, people, anims] = await Promise.all([
@@ -158,6 +170,8 @@ export async function loadPlayerTemplates(assets: Assets): Promise<PlayerTemplat
     people.scene.getObjectByName(id)?.traverse((o) => {
       if ((o as SkinnedMesh).isSkinnedMesh) list.push(o as SkinnedMesh);
     });
+    // The beard was cut for the office's face; the footballer's jaw is a little fuller.
+    if (id === 'hair_beard') for (const h of list) puff(h.geometry, K.beardOut);
     hair.set(id, list);
   }
   // Both bodies are on one skeleton.
@@ -235,6 +249,7 @@ const KIT_FRAG = /* glsl */ `
   varying float vShade;
   uniform vec3 uSkin; uniform vec3 uShirt; uniform vec3 uTrim; uniform vec3 uShorts;
   uniform vec3 uSocks; uniform vec3 uBoots; uniform vec3 uHands; uniform vec3 uSole;
+  uniform vec3 uEye; uniform vec3 uIris; uniform vec3 uBrow;
 `;
 
 const KIT_PAINT = /* glsl */ `
@@ -248,6 +263,9 @@ const KIT_PAINT = /* glsl */ `
     else if (part == 5) c = uBoots;
     else if (part == 6) c = uHands;
     else if (part == 7) c = uSole;
+    else if (part == 8) c = uEye;
+    else if (part == 9) c = uIris;
+    else if (part == 10) c = uBrow;
     // The soft shadow baked into the model: under the arms, between the legs, inside hems.
     diffuseColor.rgb = c * mix(${glf(K.shadow)}, 1.0, vShade);
   }
@@ -333,6 +351,9 @@ class Player {
       uBoots: { value: new Color(K.boots) },
       uHands: { value: new Color(K.gloves) },
       uSole: { value: new Color(K.sole) },
+      uEye: { value: new Color(K.eye) },
+      uIris: { value: new Color(K.iris) },
+      uBrow: { value: new Color() },
     };
     let kit: MeshLambertMaterial | null = null;
     const drop: Object3D[] = [];
@@ -424,6 +445,7 @@ class Player {
     this.ctx.left = look.left;
     (u.uSkin.value as Color).set(look.skin);
     this.hairMat.color.set(look.hairColor).multiplyScalar(1.6);
+    (u.uBrow.value as Color).set(look.hairColor);
     const old = new Set(this.hair);
     for (const h of old) h.removeFromParent();
     for (let i = this.parts.length - 1; i >= 0; i--) if (old.has(this.parts[i].mesh)) this.parts.splice(i, 1);

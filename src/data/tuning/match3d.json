@@ -60,12 +60,15 @@
     "backAt": 1.15
   },
   "kit": {
-    "_about": "The kit is modelled on the player (public/assets/match/players.glb, made by scripts/assets/players-kit.py); each part takes its colour from the club. These are the colours no club sets, and shadow is how dark the model's baked soft shadows go (1 is no shadow).",
+    "_about": "The kit is modelled on the player (public/assets/match/players.glb, made by scripts/assets/players-kit.py); each part takes its colour from the club. These are the colours no club sets (eye and iris are the eyes; the brows take the hair colour); beardOut is how far (metres) the office's beard is let out to sit on the footballer's fuller jaw, and shadow is how dark the model's baked soft shadows go (1 is no shadow).",
     "boots": "#26282e",
     "sole": "#d9dde2",
     "keeperShorts": "#1d2029",
     "keeperTrim": "#1d2029",
     "gloves": "#eef1f4",
+    "eye": "#e6e1d6",
+    "iris": "#2b1f17",
+    "beardOut": 0.005,
     "shadow": 0.5
   },
   "looks": {

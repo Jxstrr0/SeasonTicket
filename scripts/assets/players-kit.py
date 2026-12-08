@@ -24,7 +24,8 @@ import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-PART = {'skin': 0, 'shirt': 1, 'trim': 2, 'shorts': 3, 'socks': 4, 'boots': 5, 'gloves': 6, 'sole': 7}
+PART = {'skin': 0, 'shirt': 1, 'trim': 2, 'shorts': 3, 'socks': 4, 'boots': 5, 'gloves': 6, 'sole': 7,
+        'eye': 8, 'iris': 9, 'brow': 10}   # 8 to 10: the face's extras from players-body.py
 
 # Heights (y) and distances out along the arms (x), in metres on the rest pose.
 BOOT_TOP = 0.125
@@ -71,6 +72,21 @@ class Kit:
         # The file splits vertices along texture seams; the kit wants one skin.
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         self.cuts()
+        # The face's extras (players-body.py: eye whites, irises, eyebrows), each one part, kept as they are.
+        for ex in body.get('extras', []):
+            ev = []
+            for p, w in zip(ex['positions'], ex['weights']):
+                v = bm.verts.new(p)
+                for j, x in w:
+                    v[self.dl][j] = x
+                ev.append(v)
+            ix = ex['index']
+            for i in range(0, len(ix), 3):
+                try:
+                    f = bm.faces.new((ev[ix[i]], ev[ix[i + 1]], ev[ix[i + 2]]))
+                    f[self.part] = ex['part']
+                except ValueError:
+                    pass
         bm.normal_update()
         for v in bm.verts:
             v[self.n0] = v.normal
@@ -98,6 +114,8 @@ class Kit:
         near = lambda c: c.y > 1.38 and abs(c.x) < 0.2
         for n in NECK_PLANES:
             self.cut(NECK, n.normalized(), near)
+        # Two cuts can land on one point (where a thinned body folds); one vertex there, or a hem splits.
+        bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-5)
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
 
     def region(self, c):
@@ -275,11 +293,35 @@ class Kit:
             pad = 0.006 * smooth(0.0, 0.03, p.z - LEG_Z) * smooth(0.16, 0.22, p.y) * smooth(0.45, 0.4, p.y)
             v.co = p + n * (0.007 + pad)
         self.pin(verts, 1)
-        # The turned-over top: out, up, and back in to the leg.
-        leg = lambda c, k, dy: self.about(c, (1 if c.x >= 0 else -1) * LEG_X, None, LEG_Z, k, (0, dy, 0))
-        ring = self.hem(verts, 1, lambda c: leg(c, 1.1, 0.0), 'trim')
-        ring = self.hem(ring, 1, lambda c: leg(c, 1.0, 0.035), 'trim', sharp=False)
-        self.hem(ring, 1, lambda c: leg(c, 0.8, 0.0), 'trim')
+        # The turned-over top: out, up, and back in to the leg, about the middle of each sock's
+        # own top edge (bodies differ, so the middle is measured rather than taken from LEG_X).
+        mid = {}
+        for s in (1, -1):
+            top = [v.co for v in verts if v[self.tag] == 1 and (v.co.x >= 0) == (s > 0)]
+            mid[s] = sum(top, Vector()) / len(top)
+        # Each step moves a set distance out from that middle (not a share of it), so the fold is
+        # as thick at the shin's sharp front as at the round back, and never sinks into the skin.
+        def leg(c, d, dy):
+            m = mid[1 if c.x >= 0 else -1]
+            r = Vector((c.x - m.x, 0, c.z - m.z))
+            return c + r.normalized() * d + Vector((0, dy, 0))
+        # The fold's top follows the skin it sits on (the knee swells just above the sock), so
+        # it is cast out from the middle of the leg onto the skin at its own height.
+        self.bm.faces.ensure_lookup_table()
+        skin = BVHTree.FromBMesh(self.bm)
+
+        def over_skin(c, d, dy):
+            m = mid[1 if c.x >= 0 else -1]
+            o = Vector((m.x, c.y + dy, m.z))
+            r = Vector((c.x - m.x, 0, c.z - m.z)).normalized()
+            hit = skin.ray_cast(o, r, 0.2)[0]
+            base = leg(c, 0.0, dy)
+            if hit is None:
+                return base + r * d
+            return max(base, hit + r * d, key=lambda q: (q - o).length)
+        ring = self.hem(verts, 1, lambda c: leg(c, 0.006, 0.0), 'trim')
+        ring = self.hem(ring, 1, lambda c: over_skin(c, 0.012, 0.035), 'trim', sharp=False)
+        self.hem(ring, 1, lambda c: over_skin(c, 0.004, 0.0), 'trim')
 
     def boots(self):
         bm = self.bm
@@ -395,7 +437,8 @@ class Kit:
 
 # ---- preview renders (only to look at; nothing here reaches the game) -------------------
 
-PREVIEW = {0: (0.78, 0.56, 0.42), 1: (0.75, 0.08, 0.1), 2: (0.95, 0.95, 0.95), 3: (0.95, 0.95, 0.95), 4: (0.75, 0.08, 0.1), 5: (0.02, 0.02, 0.02), 6: (0.9, 0.9, 0.2), 7: (0.6, 0.6, 0.6)}
+PREVIEW = {0: (0.78, 0.56, 0.42), 1: (0.75, 0.08, 0.1), 2: (0.95, 0.95, 0.95), 3: (0.95, 0.95, 0.95), 4: (0.75, 0.08, 0.1), 5: (0.02, 0.02, 0.02), 6: (0.9, 0.9, 0.2), 7: (0.6, 0.6, 0.6),
+           8: (0.85, 0.83, 0.8), 9: (0.08, 0.05, 0.03), 10: (0.1, 0.07, 0.05)}
 
 
 def preview(kit, ao, part, work):

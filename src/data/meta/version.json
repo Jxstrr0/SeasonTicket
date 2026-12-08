@@ -1,7 +1,14 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.10.0.0",
+  "version": "1.11.0.0",
   "notes": [
+    {
+      "version": "1.11.0.0",
+      "date": "2026-12-08",
+      "lines": [
+        "Sharper players in the 3D match: every footballer has a new, more lifelike body and face, with proper eyes and eyebrows in his own hair colour, and smoother legs, socks and boots. They run, kick and dive exactly as before."
+      ]
+    },
     {
       "version": "1.10.0.0",
       "date": "2026-12-08",
