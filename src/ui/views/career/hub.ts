@@ -113,7 +113,7 @@ function renderMenu(career: Career, ui: UiState): string {
     <p class="muted small">For this device, not the career. Also on the title screen.</p>
     ${renderDeviceSettings(ui)}
     <div class="menu-row">
-      <button type="button" class="btn-secondary" data-action="save-code">Save code</button>
+      <button type="button" class="btn-secondary" data-action="save-code">Saves</button>
       <button type="button" class="btn-secondary" data-action="to-title">Quit to title</button>
       <button type="button" class="btn-secondary" data-action="menu">Close</button>
     </div>

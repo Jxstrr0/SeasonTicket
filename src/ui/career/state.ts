@@ -297,6 +297,8 @@ export interface UiState {
     saved: SavedSummary | null;
     error: string | null;
     importText: string;
+    /** What is typed in Load from the cloud. */
+    cloudText: string;
     /** The career put aside by the last load or new career, if one is kept (Stage 7.8). */
     backup: SavedSummary | null;
     /** A pasted code that would replace the saved career, waiting for "Replace and load". */
@@ -376,7 +378,7 @@ export function initialUi(): UiState {
   return {
     screen: 'title',
     returnTo: 'hub',
-    title: { saved: null, error: null, importText: '', backup: null, confirm: null },
+    title: { saved: null, error: null, importText: '', cloudText: '', backup: null, confirm: null },
     draft: null,
     tab: 'home',
     inOffice: false,

@@ -1318,3 +1318,12 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .splash-presents { font-size: 0.9rem; letter-spacing: 0.12em; color: #e1ded7; opacity: 0; animation: splash-in 0.6s ease 0.7s both; }
 @keyframes splash-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes splash-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Cloud backup on the Saves screen and Load from the cloud on the title (1.4.0.0). */
+.cloud-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cloud-head .muted { font-weight: 400; }
+.cloud-switch .row-actions button[aria-pressed='true'] { font-weight: 700; }
+.cloud-code { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; margin: 8px 0; padding: 8px 10px; border: 1px dashed currentColor; border-radius: 8px; }
+.cloud-code b { grid-column: 1; font-family: ui-monospace, Menlo, monospace; font-size: 16px; letter-spacing: 0.04em; }
+.cloud-code button { grid-column: 2; grid-row: 1 / span 2; }
+.cloud-field { width: 100%; margin: 8px 0; font-family: ui-monospace, Menlo, monospace; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; }

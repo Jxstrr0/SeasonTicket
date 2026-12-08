@@ -20,7 +20,7 @@ export function renderContact(report: string, hasCareer: boolean): string {
         <button type="button" data-action="contact-copy">Copy report</button>
         <a class="btn btn-secondary" href="${esc(CONTACT_URL)}" target="_blank" rel="noopener">Open the contact form</a>
       </div>
-      ${hasCareer ? '<p class="muted small">Your save is too long for the form. If we ask to see it, Menu → Save code → Download .txt saves it as a file you can send.</p>' : ''}
+      ${hasCareer ? '<p class="muted small">Your save is too long for the form. If we ask to see it, Menu → Saves → Save backup file saves it as a file you can send.</p>' : ''}
     </section>
   </main>`;
 }
