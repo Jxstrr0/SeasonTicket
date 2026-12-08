@@ -21,8 +21,8 @@ import type { SpatialSetup } from '../sim/spatial/types';
 import { matchKits, nameOf, PitchView } from '../ui/pitch2d';
 
 /** Match speeds the visitor can pick (match seconds per real second). */
-const SPEEDS = [4, 16, 64] as const;
-const START_SPEED = 1; // index into SPEEDS: 16x, a whole match in about six minutes
+const SPEEDS = [1, 4, 16, 64] as const;
+const START_SPEED = 2; // index into SPEEDS: 16x, a whole match in about six minutes
 /** A long gap between frames (tab hidden, phone locked) never fast-forwards the match. */
 const MAX_FRAME_S = 0.1;
 /** How often the scoreline, stats and meter text refresh, in ms. */
@@ -79,8 +79,10 @@ export function mount(host: HTMLElement): EngineDemo {
   const controls = make('div', 'engine-demo__controls');
   const playBtn = button('engine-demo__play', 'Pause');
   const speedBtn = button('engine-demo__speed', '');
+  const stepsBtn = button('engine-demo__steps', 'Show raw steps');
+  stepsBtn.setAttribute('aria-pressed', 'false');
   const newBtn = button('engine-demo__new', 'New match');
-  controls.append(playBtn, speedBtn, newBtn);
+  controls.append(playBtn, speedBtn, stepsBtn, newBtn);
 
   const meter = make('p', 'engine-demo__meter');
 
@@ -263,6 +265,19 @@ export function mount(host: HTMLElement): EngineDemo {
   speedBtn.addEventListener('click', () => {
     speed = (speed + 1) % SPEEDS.length;
     readout();
+  });
+  // The engine moves everyone ten times a match second; the game draws a smooth curve through
+  // those steps. This shows the steps on their own, best seen at 1x.
+  stepsBtn.addEventListener('click', () => {
+    if (!view) return;
+    view.rawSteps = !view.rawSteps;
+    stepsBtn.textContent = view.rawSteps ? 'Show smooth motion' : 'Show raw steps';
+    stepsBtn.setAttribute('aria-pressed', String(view.rawSteps));
+    if (view.rawSteps && speed > 1) {
+      speed = 0;
+      readout();
+    }
+    view.draw(m, viewMs);
   });
   newBtn.addEventListener('click', () => newMatch());
   raceBtn.addEventListener('click', () => flatOut());

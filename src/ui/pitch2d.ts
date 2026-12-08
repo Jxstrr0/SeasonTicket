@@ -6,9 +6,13 @@
  * so movement is smooth at any speed.
  */
 import { markingPair, teamShapeInfo } from '../sim/spatial/engine';
-import type { SpatialMatch } from '../sim/spatial/state';
+import { BALL_HELD, type SpatialMatch } from '../sim/spatial/state';
 import { PERSONS, ROLE, personOf, type Side, type SpatialPlayer, type SpatialSetup } from '../sim/spatial/types';
 import { esc, safeColor } from './html';
+import { hermite, slopeFromSpeeds } from './motionCurve';
+
+/** Faster than this between two steps (m/s) is a player put back in place, not a run: no curve. */
+const JUMP_SPEED = 14;
 
 /** A player's name by engine index (or '?'). */
 export function nameOf(m: SpatialMatch, w: number): string {
@@ -98,11 +102,20 @@ export class PitchView {
   overlays: PitchOverlays = { roles: false, lines: true, shots: false, spots: false, moves: false };
   /** A player to ring and link to his spot in the shape, or -1. */
   selected = -1;
+  /** Draw the engine's own steps, ten a match second, with nothing in between (the studio demo's switch). */
+  rawSteps = false;
   kit: [Kit, Kit];
   private m: SpatialMatch | null = null;
   private readonly prevX = new Float64Array(22);
   private readonly prevY = new Float64Array(22);
   private readonly prevBall = new Float64Array(3);
+  /** Each player's speed at the step before, and the one before that, for the curves. */
+  private readonly prevVx = new Float64Array(22);
+  private readonly prevVy = new Float64Array(22);
+  private readonly prevVx2 = new Float64Array(22);
+  private readonly prevVy2 = new Float64Array(22);
+  private prevOwner = -1;
+  private prevHeld = false;
   private readonly ix = new Float64Array(22);
   private readonly iy = new Float64Array(22);
   private readonly ctx: CanvasRenderingContext2D;
@@ -124,6 +137,12 @@ export class PitchView {
   savePrev(m: SpatialMatch): void {
     this.prevX.set(m.px);
     this.prevY.set(m.py);
+    this.prevVx2.set(this.prevVx);
+    this.prevVy2.set(this.prevVy);
+    this.prevVx.set(m.vx);
+    this.prevVy.set(m.vy);
+    this.prevOwner = m.ball.owner;
+    this.prevHeld = m.ball.state === BALL_HELD;
     this.prevBall[0] = m.ball.x;
     this.prevBall[1] = m.ball.y;
     this.prevBall[2] = m.ball.z;
@@ -216,13 +235,31 @@ export class PitchView {
     this.m = m;
     if (!this.cssW) return;
     const ctx = this.ctx;
-    const a = m.clockMs > viewMs ? Math.min(1, Math.max(0, 1 - (m.clockMs - viewMs) / m.stepMs)) : 1;
+    const a = this.rawSteps ? 1 : m.clockMs > viewMs ? Math.min(1, Math.max(0, 1 - (m.clockMs - viewMs) / m.stepMs)) : 1;
+    // Smooth curves through the steps (motionCurve.ts), straight where the engine jumped.
+    const h = m.stepMs / 1000;
+    const jump = JUMP_SPEED * JUMP_SPEED * h * h;
     for (let i = 0; i < 22; i++) {
-      this.ix[i] = this.prevX[i] + (m.px[i] - this.prevX[i]) * a;
-      this.iy[i] = this.prevY[i] + (m.py[i] - this.prevY[i]) * a;
+      const x0 = this.prevX[i];
+      const y0 = this.prevY[i];
+      const dx = m.px[i] - x0;
+      const dy = m.py[i] - y0;
+      if (dx * dx + dy * dy > jump || a >= 1) {
+        this.ix[i] = x0 + dx * a;
+        this.iy[i] = y0 + dy * a;
+        continue;
+      }
+      this.ix[i] = hermite(x0, m.px[i], slopeFromSpeeds(this.prevVx2[i], this.prevVx[i]), slopeFromSpeeds(this.prevVx[i], m.vx[i]), h, a);
+      this.iy[i] = hermite(y0, m.py[i], slopeFromSpeeds(this.prevVy2[i], this.prevVy[i]), slopeFromSpeeds(this.prevVy[i], m.vy[i]), h, a);
     }
-    const bx = this.prevBall[0] + (m.ball.x - this.prevBall[0]) * a;
-    const by = this.prevBall[1] + (m.ball.y - this.prevBall[1]) * a;
+    let bx = this.prevBall[0] + (m.ball.x - this.prevBall[0]) * a;
+    let by = this.prevBall[1] + (m.ball.y - this.prevBall[1]) * a;
+    const own = m.ball.owner;
+    if (own >= 0 && own === this.prevOwner && this.prevHeld && m.ball.state === BALL_HELD) {
+      // At a player's feet: it rides with him, at the engine's offset from him.
+      bx = this.ix[own] + (this.prevBall[0] - this.prevX[own]) + (m.ball.x - m.px[own] - (this.prevBall[0] - this.prevX[own])) * a;
+      by = this.iy[own] + (this.prevBall[1] - this.prevY[own]) + (m.ball.y - m.py[own] - (this.prevBall[1] - this.prevY[own])) * a;
+    }
     const bz = this.prevBall[2] + (m.ball.z - this.prevBall[2]) * a;
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

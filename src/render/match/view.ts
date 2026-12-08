@@ -41,7 +41,7 @@ import { buildSurroundings, skyTexture } from '../stadium/scenery';
 import { MatchCamera, type CameraKey } from './cameras';
 import { PitchMarks } from './marks';
 import { Squads, loadPlayerTemplates } from './players';
-import type { MatchFrame3D, MatchScene3D, ShapeOverlay3D } from './types';
+import { BALL, type MatchFrame3D, type MatchScene3D, type ShapeOverlay3D } from './types';
 import { buildWeather, weatherLook } from './weather';
 
 export type { MatchFrame3D, MatchScene3D, KitColours, ShapeOverlay3D } from './types';
@@ -269,6 +269,7 @@ export function createMatchView(container: HTMLElement, opts: MatchViewOptions):
   let snapNext = true;
   const lastBall = new Vector3(0, R, 0);
   const held = { x: 0, y: 0, z: 0 };
+  const dribbled = { x: 0, z: 0 };
   const spinAxis = new Vector3();
   const spin = new Quaternion();
   // A ball in the air keeps the spin it was struck with (backspin, slowly dying).
@@ -294,6 +295,13 @@ export function createMatchView(container: HTMLElement, opts: MatchViewOptions):
       bx = held.x;
       by = held.y;
       bz = held.z;
+    } else if (squads) {
+      // At a runner's feet the ball is knocked on ahead of him once a stride.
+      if (f.owner >= 0 && f.ballState === BALL.HELD && !snap) {
+        squads.dribble(f.owner, bx, bz, f, dt, dribbled);
+        bx = dribbled.x;
+        bz = dribbled.z;
+      } else squads.noDribble();
     }
     const dx = bx - lastBall.x;
     const dz = bz - lastBall.z;

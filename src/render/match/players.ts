@@ -9,6 +9,12 @@
  * Gaits blend by ground speed: idle, walk, jog, sprint. The three running clips share one
  * stride phase, so blending between them never puts the legs out of step. Actions (kicks,
  * headers, dives and the rest, from actions.ts) are laid over the gaits bone by bone.
+ *
+ * The motion layer (1.10.0.0) sits between the two: a player turns on a spring rather than
+ * at a fixed rate, leans as he speeds up or slows and banks into his turns, turns his chest
+ * and head towards the ball, backpedals (facing the ball, the gait run backwards) when he
+ * drops off slowly with the ball in front of him, and a man running with the ball knocks
+ * it ahead of him once a stride instead of carrying it glued to his toes.
  */
 import {
   AnimationClip,
@@ -37,6 +43,8 @@ import { Move, Pose, Rig, goalRole, holdPose, type MoveContext } from './actions
 import { ACT, type KitColours, type MatchFrame3D, type MatchScene3D } from './types';
 
 const P = tuning.players;
+const MO = P.motion;
+const DR = P.dribble;
 const A = tuning.actions;
 const DEG = Math.PI / 180;
 const K = tuning.kit;
@@ -285,9 +293,28 @@ class Player {
   private isLight = false;
   private person = '';
   private heading = 0;
+  /** How fast he is turning (radians a second), for the turning spring. */
+  private turning = 0;
   private speed = 0;
   private phase = 0;
+  /** Strides since he got going, so each dribble touch can go a little to one side or the other. */
+  private strides = 0;
   private placed = false;
+  /** His speed last frame, and his speeding up (m/s/s, stadium x and z), smoothed. */
+  private lastVx = 0;
+  private lastVz = 0;
+  private accX = 0;
+  private accZ = 0;
+  /** Lean forward and bank to his left (degrees), as drawn. */
+  private lean = 0;
+  private bank = 0;
+  /** Backpedalling: facing the ball while he drops off, legs running backwards. */
+  private back = false;
+  /** His chest-and-head turn towards the ball (radians, to his left), as drawn. */
+  private look = 0;
+  /** How much the ball is out ahead of him on his dribble (0 to 1). */
+  dribbleW = 0;
+  private readonly motion = new Pose();
 
   constructor(
     private readonly t: PlayerTemplates,
@@ -437,10 +464,26 @@ class Player {
     const z = py - HALF_Z;
     this.root.position.set(x, 0, z);
     const s = Math.hypot(vx, vy);
-    const k = 1 - Math.exp(-dt * 8);
     const fresh = snap || !this.placed;
-    this.speed = fresh ? s : this.speed + (s - this.speed) * k;
-    let target = s > P.faceRunAt ? Math.atan2(vx, vy) : Math.atan2(ballX - x, ballZ - z);
+    // The frames' speeds already change smoothly (motionCurve.ts); this only takes the edge off.
+    this.speed = fresh ? s : this.speed + (s - this.speed) * (1 - Math.exp(-dt * 12));
+    // Speeding up and slowing, for the lean.
+    if (fresh || dt <= 0) {
+      this.accX = this.accZ = 0;
+    } else {
+      const k = 1 - Math.exp(-dt / MO.accTau);
+      this.accX += ((vx - this.lastVx) / dt - this.accX) * k;
+      this.accZ += ((vy - this.lastVz) / dt - this.accZ) * k;
+    }
+    this.lastVx = vx;
+    this.lastVz = vy;
+    const runDir = Math.atan2(vx, vy);
+    const ballDir = Math.atan2(ballX - x, ballZ - z);
+    // Backpedalling: slow, with the ball well behind the way he is going (he is dropping off).
+    const behind = Math.abs(wrapAngle(ballDir - runDir)) / DEG;
+    const backNow = !hold && s > P.faceRunAt && s < MO.backpedalBelow && behind > (this.back ? MO.backpedalLeave : MO.backpedalEnter);
+    this.back = backNow;
+    let target = s > P.faceRunAt ? (backNow ? runDir + Math.PI : runDir) : ballDir;
 
     // The actions under way, which may turn him or move his whole body.
     for (let i = this.moves.length - 1; i >= 0; i--) if (this.moves[i].end < ms) this.moves.splice(i, 1);
@@ -457,6 +500,8 @@ class Player {
     let bz = 0;
     let pitch = 0;
     let roll = 0;
+    let acting = 0;
+    let spineBusy = 0;
     const poses: Pose[] = [];
     for (const mv of this.moves) {
       if (mv.start > ms) break;
@@ -469,7 +514,9 @@ class Player {
         bz += (p.z - bz) * w;
         pitch += (p.bodyPitch - pitch) * w;
         roll += (p.bodyRoll - roll) * w;
+        acting = Math.max(acting, w);
       }
+      spineBusy = Math.max(spineBusy, p.spineW);
       if (p.faceW > 0) {
         if (p.lock) {
           lock = true;
@@ -479,28 +526,94 @@ class Player {
       }
       crouch = Math.max(crouch, p.crouch);
     }
-    if (fresh || lock) this.heading = target;
-    else {
-      const diff = Math.atan2(Math.sin(target - this.heading), Math.cos(target - this.heading));
-      this.heading += diff * Math.min(1, P.turnRate * dt);
+    if (fresh || lock) {
+      this.heading = target;
+      this.turning = 0;
+    } else {
+      // A critically damped spring: he starts and ends a turn smoothly, never snapping round.
+      const kk = MO.turnStiffness;
+      let left = dt;
+      while (left > 1e-6) {
+        const h = Math.min(left, 1 / 60);
+        left -= h;
+        const diff = wrapAngle(target - this.heading);
+        this.turning += (kk * kk * diff - 2 * kk * this.turning) * h;
+        if (this.turning > MO.maxTurn) this.turning = MO.maxTurn;
+        else if (this.turning < -MO.maxTurn) this.turning = -MO.maxTurn;
+        this.heading += this.turning * h;
+      }
+      this.heading = wrapAngle(this.heading);
     }
     this.placed = true;
     this.root.rotation.y = this.heading;
+
+    // Lean into speeding up and slowing, bank into turns: his speeding up in his own frame,
+    // forward along his facing and to his left (a curving run speeds him up sideways).
+    const sh = Math.sin(this.heading);
+    const ch = Math.cos(this.heading);
+    const fwdAcc = this.accX * sh + this.accZ * ch;
+    const leftAcc = this.accX * ch - this.accZ * sh;
+    const free = 1 - acting;
+    // Running backwards he sits back a little, against the running clip's forward lean.
+    const leanTo = fresh ? 0 : (clampAbs(fwdAcc * MO.accelLean, MO.maxLean) - (this.back ? MO.backLean : 0)) * free;
+    const bankTo = fresh ? 0 : clampAbs(leftAcc * MO.bankPer, MO.maxBank) * free * Math.min(1, this.speed / 3);
+    const kl = fresh ? 1 : 1 - Math.exp(-dt * 10);
+    this.lean += (leanTo - this.lean) * kl;
+    this.bank += (bankTo - this.bank) * kl;
     body.position.set(bx, lift, bz);
-    body.rotation.set(pitch * DEG, 0, -roll * DEG);
+    body.rotation.set((pitch + this.lean) * DEG, 0, -(roll + this.bank) * DEG);
     this.crouchW = fresh ? crouch : this.crouchW + (crouch - this.crouchW) * (1 - Math.exp(-dt * 6));
 
+    // Chest and head turn towards the ball; a sprinter mostly looks where he is going.
+    const sprint = Math.min(1, Math.max(0, (this.speed - 4) / 3));
+    const lookTo = hold ? 0 : wrapAngle(ballDir - this.heading) * (1 - sprint * (1 - MO.lookSprint));
+    const maxLook = (MO.lookSpine + MO.lookNeck) * DEG;
+    const lookW = fresh ? 1 : 1 - Math.exp(-dt * MO.lookRate);
+    this.look += (clampAbs(lookTo, maxLook) - this.look) * lookW;
+
     this.rig.rest();
-    this.animate(dt, 1 - calm);
+    this.animate(dt, 1 - calm, this.back ? -1 : 1);
     if (hold) {
       holdPose(this.still, hold === 2);
       this.rig.apply(this.still);
     }
+    const lw = 1 - Math.max(spineBusy, calm);
+    if (lw > 0.01) {
+      const m = this.motion;
+      m.reset();
+      const deg = this.look / DEG;
+      const chest = clampAbs(deg, MO.lookSpine);
+      m.spineW = lw;
+      m.yaw = chest;
+      m.look = clampAbs(deg - chest, MO.lookNeck);
+      // A man on the ball keeps an eye on it.
+      m.nod = this.dribbleW * 12;
+      this.rig.apply(m);
+    }
     for (const p of poses) this.rig.apply(p);
   }
 
-  /** Runs the gaits; `moving` scales his speed down while he is on the ground or diving. */
-  private animate(dt: number, moving: number): void {
+  /**
+   * Where the ball sits on his dribble (stadium space), knocked ahead once a stride, given
+   * the engine's spot for it (ex, ez); `w` is how much of the dribble shows (it eases back to
+   * the engine's spot round a kick or a touch).
+   */
+  dribble(ex: number, ez: number, w: number, out: { x: number; z: number }): void {
+    const t = (((this.phase - DR.touchPhase) % 1) + 1) % 1;
+    // Out fast after the touch, then he runs on to it.
+    const out1 = t < DR.peak ? 1 - (1 - t / DR.peak) ** 2 : 1 - smooth01((t - DR.peak) / (1 - DR.peak));
+    const ahead = DR.near + DR.perSpeed * this.speed * out1;
+    const side = (this.strides % 2 === 0 ? 1 : -1) * DR.side * out1;
+    const sh = Math.sin(this.heading);
+    const ch = Math.cos(this.heading);
+    const dx = this.root.position.x + sh * ahead + ch * side;
+    const dz = this.root.position.z + ch * ahead - sh * side;
+    out.x = ex + (dx - ex) * w;
+    out.z = ez + (dz - ez) * w;
+  }
+
+  /** Runs the gaits; `moving` scales his speed down while he is on the ground or diving, `dir` -1 runs them backwards. */
+  private animate(dt: number, moving: number, dir: number): void {
     const g = this.t.gaits;
     const s = this.speed * moving;
     let idleW = 0;
@@ -530,7 +643,9 @@ class Player {
     if (sum > 0) {
       stride /= sum;
       const ground = Math.min(Math.max(s, P.timeScale[0] * g[0].speed), P.timeScale[1] * g[g.length - 1].speed);
-      this.phase = (this.phase + (ground / stride) * dt) % 1;
+      const next = this.phase + dir * (ground / stride) * dt;
+      if (next >= 1 || next < 0) this.strides += 1;
+      this.phase = ((next % 1) + 1) % 1;
     }
     const up = 1 - this.crouchW;
     this.idle.setEffectiveWeight(idleW * up);
@@ -670,6 +785,37 @@ export class Squads {
     }
   }
 
+  /**
+   * Where to draw a ball at player i's feet (stadium space): knocked ahead on his dribble,
+   * or at the engine's spot (ex, ez) while he stands, kicks or has only just got it.
+   */
+  dribble(i: number, ex: number, ez: number, f: MatchFrame3D, dt: number, out: { x: number; z: number }): void {
+    const p = this.players[i];
+    for (const q of this.players) if (q !== p) q.dribbleW = 0;
+    if (!p) {
+      out.x = ex;
+      out.z = ez;
+      return;
+    }
+    // Round a kick, touch or tackle by him the ball sits where the engine has it.
+    let near = false;
+    for (const c of f.cues) {
+      if (c.player !== i || c.kind === ACT.GOAL || c.kind === ACT.CHANCE) continue;
+      if (f.matchMs >= c.atMs - DR.fadeBefore * 1000 && f.matchMs <= c.atMs + DR.fadeAfter * 1000) near = true;
+    }
+    const sp = Math.hypot(f.vx[i], f.vy[i]);
+    const want = near ? 0 : Math.min(1, Math.max(0, (sp - DR.from) / (DR.full - DR.from)));
+    // Fades out quickly before a kick, comes in steadily after he gets it.
+    const rate = want < p.dribbleW ? 1 / Math.max(0.05, DR.fadeBefore * 0.6) : DR.rampRate;
+    p.dribbleW += (want - p.dribbleW) * Math.min(1, rate * dt);
+    p.dribble(ex, ez, smooth01(p.dribbleW), out);
+  }
+
+  /** Nobody is running with the ball: every dribble starts again from the engine's spot. */
+  noDribble(): void {
+    for (const p of this.players) p.dribbleW = 0;
+  }
+
   /** The keeper's hands, for a ball he is holding. */
   hands(i: number, out: { x: number; y: number; z: number }): void {
     this.players[i]?.hands(out);
@@ -685,6 +831,20 @@ export class Squads {
     this.players.length = 0;
     this.root.removeFromParent();
   }
+}
+
+/** An angle put between -pi and pi. */
+function wrapAngle(a: number): number {
+  return Math.atan2(Math.sin(a), Math.cos(a));
+}
+
+function clampAbs(v: number, max: number): number {
+  return v > max ? max : v < -max ? -max : v;
+}
+
+/** Smooth step from 0 to 1. */
+function smooth01(u: number): number {
+  return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
 }
 
 /** Angle a turned towards b by weight w, the short way round. */

@@ -7,8 +7,9 @@
  * step to the next, so the sim needs no hooks for them.
  */
 import { ACT, CHANCE_GREAT, CHANCE_POST, CHANCE_SAVED, type ActionCue, type MatchFrame3D } from '../../render/match/types';
+import { hermite, hermiteSlope, slopeAt } from '../motionCurve';
 import {
-  BALL_DEAD, BALL_HELD, KICK_SHOT, LENGTH, PSTATS, PS_TACKLES, SHOT_VALUES, SP_THROW, type SpatialMatch,
+  BALL_AIR, BALL_DEAD, BALL_HELD, BALL_ROLL, KICK_SHOT, LENGTH, PSTATS, PS_TACKLES, SHOT_VALUES, SP_THROW, type SpatialMatch,
 } from '../../sim/spatial/state';
 import { PERSONS } from '../../sim/spatial/types';
 import tuning from '../../data/tuning/match3d.json';
@@ -20,6 +21,13 @@ const KEEP_MS = tuning.replays.keepS * 1000;
 const RING = Math.ceil(KEEP_MS / 100) + 16;
 /** A gap bigger than this between two steps (a seek) starts the tape again. */
 const JUMP_MS = 3000;
+/**
+ * Faster than this between two steps (m/s) is not running: a player put back in place for a
+ * restart or a substitute coming on. The path breaks there instead of curving into it.
+ */
+const JUMP_SPEED = 14;
+/** Values kept per step for the ball: x, y, z, state, owner, in hands, overhead, strike time. */
+const BV = 8;
 /** Goal mouth half-width plus a little: a shot inside this makes the keeper go for it. */
 const MOUTH = 3.66 + 1.6;
 const GC = 34;
@@ -32,8 +40,8 @@ export class MatchTape {
   private readonly vy = new Float32Array(RING * 22);
   private readonly on = new Uint8Array(RING * 22);
   private readonly who = new Int16Array(RING * 22);
-  /** Per step: ball x, y, z, state, owner, in hands, overhead. */
-  private readonly ball = new Float64Array(RING * 7);
+  /** Per step: ball x, y, z, state, owner, in hands, overhead, strike time. */
+  private readonly ball = new Float64Array(RING * BV);
   private newest = -1;
   private count = 0;
   private nextId = 1;
@@ -96,7 +104,43 @@ export class MatchTape {
     return this.count ? this.t[this.newest] : 0;
   }
 
-  /** Fill `f` with the match at `ms`, blended between the two steps either side. */
+  /** The step before ring slot k, or -1 when k is the oldest kept. */
+  private before(k: number): number {
+    const oldest = (this.newest - this.count + 1 + RING) % RING;
+    return k === oldest ? -1 : (k - 1 + RING) % RING;
+  }
+
+  /** The step after ring slot k, or -1 when k is the newest. */
+  private after(k: number): number {
+    return k === this.newest ? -1 : (k + 1) % RING;
+  }
+
+  /** Whether player i went from step a to step b by running (not put back in place, not swapped). */
+  private ran(i: number, a: number, b: number): boolean {
+    const oa = a * 22 + i;
+    const ob = b * 22 + i;
+    if (this.on[oa] !== this.on[ob] || this.who[oa] !== this.who[ob]) return false;
+    const h = (this.t[b] - this.t[a]) / 1000;
+    if (h <= 0) return false;
+    const dx = this.px[ob] - this.px[oa];
+    const dy = this.py[ob] - this.py[oa];
+    return dx * dx + dy * dy <= JUMP_SPEED * JUMP_SPEED * h * h;
+  }
+
+  /** Whether the ball flew or rolled freely from step a to step b (nobody touched it). */
+  private free(a: number, b: number): boolean {
+    const B = this.ball;
+    const qa = a * BV;
+    const qb = b * BV;
+    const st = B[qa + 3];
+    return (st === BALL_ROLL || st === BALL_AIR) && B[qb + 3] === st && B[qa + 4] < 0 && B[qb + 4] < 0 && B[qa + 7] === B[qb + 7];
+  }
+
+  /**
+   * Fill `f` with the match at `ms`, between the two steps either side. Players and the
+   * free ball follow smooth curves through the steps (motionCurve.ts); anything the engine
+   * jumped (a restart, a substitution, a strike) is drawn as before, straight from step to step.
+   */
   frameAt(ms: number, f: MatchFrame3D): void {
     if (this.count === 0) return;
     let b = this.newest;
@@ -109,28 +153,78 @@ export class MatchTape {
     const ta = this.t[a];
     const tb = this.t[b];
     const u = tb > ta ? Math.min(1, Math.max(0, (ms - ta) / (tb - ta))) : 1;
+    const h = (tb - ta) / 1000;
+    const pre = a !== b ? this.before(a) : -1;
+    const post = a !== b ? this.after(b) : -1;
+    const hPre = pre >= 0 ? (ta - this.t[pre]) / 1000 : 0;
+    const hPost = post >= 0 ? (this.t[post] - tb) / 1000 : 0;
     const oa = a * 22;
     const ob = b * 22;
     for (let i = 0; i < 22; i++) {
-      f.px[i] = this.px[oa + i] + (this.px[ob + i] - this.px[oa + i]) * u;
-      f.py[i] = this.py[oa + i] + (this.py[ob + i] - this.py[oa + i]) * u;
-      f.vx[i] = this.vx[ob + i];
-      f.vy[i] = this.vy[ob + i];
       f.on[i] = this.on[ob + i];
       f.who[i] = this.who[ob + i];
+      if (a === b || !this.ran(i, a, b)) {
+        f.px[i] = this.px[oa + i] + (this.px[ob + i] - this.px[oa + i]) * u;
+        f.py[i] = this.py[oa + i] + (this.py[ob + i] - this.py[oa + i]) * u;
+        f.vx[i] = this.vx[ob + i];
+        f.vy[i] = this.vy[ob + i];
+        continue;
+      }
+      const okPre = pre >= 0 && this.ran(i, pre, a);
+      const okPost = post >= 0 && this.ran(i, b, post);
+      for (let c = 0; c < 2; c++) {
+        const P = c === 0 ? this.px : this.py;
+        const p0 = P[oa + i];
+        const p1 = P[ob + i];
+        const m0 = slopeAt(okPre ? P[pre * 22 + i] : NaN, p0, p1, hPre, h);
+        const m1 = slopeAt(p0, p1, okPost ? P[post * 22 + i] : NaN, h, hPost);
+        const pos = hermite(p0, p1, m0, m1, h, u);
+        const vel = hermiteSlope(p0, p1, m0, m1, h, u);
+        if (c === 0) { f.px[i] = pos; f.vx[i] = vel; }
+        else { f.py[i] = pos; f.vy[i] = vel; }
+      }
     }
-    const ba = a * 7;
-    const bb = b * 7;
+    const ba = a * BV;
+    const bb = b * BV;
     const B = this.ball;
-    f.ballX = B[ba] + (B[bb] - B[ba]) * u;
-    f.ballY = B[ba + 1] + (B[bb + 1] - B[ba + 1]) * u;
-    f.ballZ = B[ba + 2] + (B[bb + 2] - B[ba + 2]) * u;
     // Held, out of play and the like change at the step the engine changed them.
     const s = u >= 1 ? bb : ba;
     f.ballState = B[s + 3];
     f.owner = B[s + 4];
     f.inHands = B[s + 5] === 1;
     f.overhead = B[s + 6] === 1;
+    const own = B[ba + 4];
+    if (a !== b && B[ba + 3] === BALL_HELD && B[bb + 3] === BALL_HELD && own >= 0 && own === B[bb + 4]) {
+      // At a player's feet: it rides with him, at the engine's offset from him.
+      const ox = B[ba] - this.px[oa + own] + (B[bb] - this.px[ob + own] - (B[ba] - this.px[oa + own])) * u;
+      const oy = B[ba + 1] - this.py[oa + own] + (B[bb + 1] - this.py[ob + own] - (B[ba + 1] - this.py[oa + own])) * u;
+      f.ballX = f.px[own] + ox;
+      f.ballY = f.py[own] + oy;
+      f.ballZ = B[ba + 2] + (B[bb + 2] - B[ba + 2]) * u;
+    } else if (a !== b && this.free(a, b)) {
+      const okPre = pre >= 0 && this.free(pre, a);
+      const okPost = post >= 0 && this.free(b, post);
+      const curve = (k: number): number => {
+        const p0 = B[ba + k];
+        const p1 = B[bb + k];
+        const m0 = slopeAt(okPre ? B[pre * BV + k] : NaN, p0, p1, hPre, h);
+        const m1 = slopeAt(p0, p1, okPost ? B[post * BV + k] : NaN, h, hPost);
+        return hermite(p0, p1, m0, m1, h, u);
+      };
+      f.ballX = curve(0);
+      f.ballY = curve(1);
+      // Height curves only while it is falling under gravity on both sides: a bounce stays sharp.
+      const z0 = B[ba + 2];
+      const z1 = B[bb + 2];
+      const bent =
+        okPre && okPost && B[ba + 3] === BALL_AIR &&
+        B[pre * BV + 2] - 2 * z0 + z1 < 0 && z0 - 2 * z1 + B[post * BV + 2] < 0;
+      f.ballZ = bent ? Math.max(0, curve(2)) : z0 + (z1 - z0) * u;
+    } else {
+      f.ballX = B[ba] + (B[bb] - B[ba]) * u;
+      f.ballY = B[ba + 1] + (B[bb + 1] - B[ba + 1]) * u;
+      f.ballZ = B[ba + 2] + (B[bb + 2] - B[ba + 2]) * u;
+    }
     f.matchMs = Math.max(ta, Math.min(ms, tb));
     f.cues = this.cues;
     // The engine throws from the ground; the 3D ball leaves from the thrower's hands.
@@ -161,7 +255,7 @@ export class MatchTape {
     }
     const b = m.ball;
     const B = this.ball;
-    const q = k * 7;
+    const q = k * BV;
     B[q] = b.x;
     B[q + 1] = b.y;
     B[q + 2] = b.z;
@@ -169,6 +263,7 @@ export class MatchTape {
     B[q + 4] = b.owner;
     B[q + 5] = m.onball.inHands ? 1 : 0;
     B[q + 6] = m.onball.setPiece === SP_THROW && b.owner >= 0 && b.state === BALL_HELD ? 1 : 0;
+    B[q + 7] = b.strikeMs;
   }
 
   private remember(m: SpatialMatch): void {
