@@ -3,8 +3,8 @@
 The home club's PA voice on match day. Kelbo approved the script and the spend on 8 December 2026.
 
 - **Voice:** "Tyler – Arena Announcer & Event Host" from the ElevenLabs voice library (Canadian accent).
-- **Model:** eleven_v4, one take per line. Audio tags in square brackets set the delivery and are not spoken.
-- **Files:** `public/assets/audio/pa/<line id>.mp3`, mono MP3, trimmed and levelled by `scripts/assets/build-pa.py`.
+- **Model:** eleven_v4, one take per line. All 49 were generated on 8 December 2026 for 3,193 credits. Audio tags in square brackets set the delivery and are not spoken.
+- **Files:** `public/assets/audio/pa/<line id>.mp3`, mono MP3, trimmed and levelled by `scripts/assets/build-pa.py` (measured, then one fixed gain to -16 LUFS and a limiter at -2 dB, so short and long lines sit within about 1.5 dB of each other).
 - **Code:** `src/ui/career/announcer.ts` picks the line and the moment; `src/render/audio/announcer.ts` plays it through the made speaker system. Timing and loudness are in `src/data/tuning/atmosphere.json` (`announcer`).
 - He never says a player's name, so every line fits every career. Regenerate a changed line on its own, never the whole set, and quote the credits first.
 

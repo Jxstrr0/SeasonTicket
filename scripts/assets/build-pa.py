@@ -18,10 +18,21 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'publ
 
 # Loudness the lines are levelled to (EBU R128 integrated, LUFS) and their true-peak ceiling.
 TARGET_LUFS = -16
-PEAK_DB = -1.5
+PEAK_DB = -2
 # Quiet below this (dB) counts as silence when trimming; this much of it is kept.
 SILENCE_DB = -45
 KEEP_S = 0.06
+
+
+def measure(src: str, chain: str) -> float:
+    """Integrated loudness (LUFS) of the trimmed line, before any gain."""
+    out = subprocess.run(
+        ['ffmpeg', '-hide_banner', '-nostats', '-i', src, '-af', f'{chain},ebur128', '-f', 'null', '-'],
+        check=True, capture_output=True, text=True,
+    ).stderr
+    # The summary at the end holds the integrated value as "I:  -18.3 LUFS".
+    lines = [l for l in out.splitlines() if l.strip().startswith('I:')]
+    return float(lines[-1].split()[1])
 
 
 def build(src: str, dst: str) -> None:
@@ -32,7 +43,12 @@ def build(src: str, dst: str) -> None:
         'areverse'
     )
     fades = 'afade=t=in:d=0.008,areverse,afade=t=in:d=0.03,areverse'
-    level = f'loudnorm=I={TARGET_LUFS}:TP={PEAK_DB}:LRA=7'
+    # Two steps, so short lines level as well as long ones (ffmpeg's one-pass loudnorm
+    # leaves a two-second line several dB quiet): measure, apply one fixed gain, then a
+    # gentle limiter holds the peaks under the ceiling.
+    gain = TARGET_LUFS - measure(src, f'{trim},{fades}')
+    ceiling = 10 ** (PEAK_DB / 20)
+    level = f'volume={gain:.2f}dB,alimiter=limit={ceiling:.4f}:attack=2:release=60:level=false'
     subprocess.run(
         [
             'ffmpeg', '-y', '-loglevel', 'error', '-i', src,

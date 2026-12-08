@@ -12,6 +12,7 @@ import { addedFor, introFor, linesFor, paFor, type Occasion, type PaCue } from '
 import { fullTimeFor } from '../src/ui/career/matchSound';
 import tuning from '../src/data/tuning/atmosphere.json';
 import clubs from '../src/data/clubs.json';
+import { fileSize } from './helpers/node.mjs';
 
 const HOME = 'crowncaster-city';
 
@@ -111,6 +112,22 @@ describe('the stadium announcer', () => {
       expect(all.has(`welcome-${c.id}`)).toBe(true);
       expect(all.has(`goal-${c.id}`)).toBe(true);
     }
+  });
+
+  it('has a recorded file for every line, and the whole voice stays small', () => {
+    const all = new Set(clubs.flatMap((c) => linesFor({ homeId: c.id, stage: 'final', derby: true, intro: true }, true)));
+    all.add('playoff');
+    all.add('derby');
+    for (const c of clubs) all.add(`welcome-${c.id}`);
+    let bytes = 0;
+    for (const id of all) {
+      const size = fileSize(`public/${tuning.announcer.folder}${id}.mp3`);
+      expect(size, id).toBeGreaterThan(0);
+      bytes += size;
+    }
+    expect(all.size).toBe(49);
+    // A match loads only the dozen or so lines it could need, as it opens.
+    expect(bytes).toBeLessThan(2_200_000);
   });
 });
 

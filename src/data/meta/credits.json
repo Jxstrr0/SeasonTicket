@@ -237,6 +237,16 @@
       "files": [
         "audio/radio-lofi.mp3"
       ]
+    },
+    {
+      "asset": "Voice: the stadium announcer (49 lines)",
+      "source": "ElevenLabs (AI-generated voice, \"Tyler – Arena Announcer & Event Host\" from its voice library, eleven_v4, 8 December 2026)",
+      "url": "https://elevenlabs.io/",
+      "licence": "Made for this game with ElevenLabs (paid plan, commercial use)",
+      "usedFor": "The home club's PA announcer on match day: the welcome, goals, added time, half-time, extra time, penalties, full time and substitutions. AI-generated, not a recorded actor. Script in docs/ANNOUNCER.md",
+      "files": [
+        "audio/pa/"
+      ]
     }
   ],
   "notes": [
