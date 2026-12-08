@@ -1,7 +1,16 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.9.0.0",
+  "version": "1.10.0.0",
   "notes": [
+    {
+      "version": "1.10.0.0",
+      "date": "2026-12-08",
+      "lines": [
+        "Smoother players: on the 3D and 2D pitch everyone now follows a smooth curve between the engine's ten moves a second, so runs, turns and speed changes flow instead of stepping. Nothing about how matches play has changed.",
+        "The 3D players move more like footballers: they turn smoothly, lean as they speed up and slow down, bank into curved runs, turn their head and chest to watch the ball, and backpedal facing the play when they drop off.",
+        "A player running with the ball now knocks it ahead of him and runs on to it, instead of carrying it stuck to his boots."
+      ]
+    },
     {
       "version": "1.9.0.0",
       "date": "2026-12-08",

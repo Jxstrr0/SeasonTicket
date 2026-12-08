@@ -30,7 +30,7 @@
     "side": { "hfov": 34, "minVfov": 10, "maxVfov": 48, "near": 0.3, "damping": 3.5, "span": 26, "minHfov": 16, "minDist": 20, "height": 3.5, "z": 36.8, "follow": 0.92, "maxX": 50, "lookY": 0.7 }
   },
   "players": {
-    "_about": "Gaits blend by ground speed. clips are each gait's own speed in the animation; the legs are sped up or slowed to match the ground, within timeScale. Below standAt a player stands; he faces his run when faster than faceRunAt, otherwise the ball. turnRate is how quickly he turns (per second).",
+    "_about": "Gaits blend by ground speed. clips are each gait's own speed in the animation; the legs are sped up or slowed to match the ground, within timeScale. Below standAt a player stands; he faces his run when faster than faceRunAt, otherwise the ball. motion (1.10.0.0): he turns on a spring (turnStiffness per second, at most maxTurn radians a second); slower than backpedalBelow with the ball more than backpedalEnter degrees behind his run he backpedals, facing the ball, until it is under backpedalLeave, sitting back backLean degrees; he leans accelLean degrees per m/s/s of speeding up or slowing (at most maxLean) and banks bankPer degrees per m/s/s into a turn (at most maxBank), both worked out over accTau seconds; his chest turns up to lookSpine and his head a further lookNeck degrees towards the ball, at lookRate per second, only lookSprint of that at a sprint. dribble (1.10.0.0): a man running with the ball faster than from m/s (fully by full) knocks it ahead once a stride, at touchPhase of the stride; it runs out from near metres to near plus perSpeed per m/s of his speed by peak of the stride, then he runs on to it, with side metres of sideways wobble. It eases back to the engine's spot fadeBefore seconds before he kicks or touches it, stays there fadeAfter seconds after, and comes in at rampRate per second when he gets it.",
     "standAt": 0.35,
     "faceRunAt": 1.4,
     "gaits": [
@@ -41,7 +41,15 @@
     "idle": "Idle_Loop",
     "crouch": "Crouch_Idle_Loop",
     "timeScale": [0.6, 1.5],
-    "turnRate": 9,
+    "motion": {
+      "turnStiffness": 12, "maxTurn": 11, "backpedalBelow": 3.2, "backpedalEnter": 120, "backpedalLeave": 95, "backLean": 5,
+      "accelLean": 1.0, "maxLean": 7, "bankPer": 1.3, "maxBank": 11, "accTau": 0.15,
+      "lookSpine": 30, "lookNeck": 40, "lookRate": 6, "lookSprint": 0.35
+    },
+    "dribble": {
+      "from": 1.0, "full": 2.0, "near": 0.38, "perSpeed": 0.1, "peak": 0.35, "side": 0.07,
+      "touchPhase": 0, "fadeBefore": 0.35, "fadeAfter": 0.15, "rampRate": 5
+    },
     "heldBall": { "forward": 0.32, "height": 1.08 }
   },
   "lod": {

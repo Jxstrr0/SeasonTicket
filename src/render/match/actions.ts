@@ -47,11 +47,12 @@ export class Pose {
   readonly leg = [new LegPose(), new LegPose()];
   readonly arm = [new ArmPose(), new ArmPose()];
   spineW = 0;
-  /** Lean forward, lean to his left, turn to his left; nod is the neck alone. */
+  /** Lean forward, lean to his left, turn to his left; nod and look (turn to his left) are the neck alone. */
   pitch = 0;
   roll = 0;
   yaw = 0;
   nod = 0;
+  look = 0;
   bodyW = 0;
   /** The whole body, about his feet: up, to his left, ahead, tipped forward, tipped to his left. */
   lift = 0;
@@ -80,7 +81,7 @@ export class Pose {
       a.foreUp = -80;
       a.foreFwd = 0;
     }
-    this.spineW = this.pitch = this.roll = this.yaw = this.nod = 0;
+    this.spineW = this.pitch = this.roll = this.yaw = this.nod = this.look = 0;
     this.bodyW = this.lift = this.x = this.z = this.bodyPitch = this.bodyRoll = 0;
     this.faceW = this.face = this.crouch = 0;
     this.lock = false;
@@ -92,6 +93,7 @@ export class Pose {
     swapArm(this.arm[0], this.arm[1]);
     this.roll = -this.roll;
     this.yaw = -this.yaw;
+    this.look = -this.look;
     this.bodyRoll = -this.bodyRoll;
     this.x = -this.x;
   }
@@ -751,7 +753,7 @@ export class Rig {
     if (p.spineW > 0) {
       qd.setFromEuler(eul.set(p.pitch * DEG / 3, p.yaw * DEG / 3, -p.roll * DEG / 3));
       for (const j of this.spine) this.add(j, qd, p.spineW);
-      if (this.neck && p.nod) this.add(this.neck, qd.setFromEuler(eul.set(p.nod * DEG, 0, 0)), p.spineW);
+      if (this.neck && (p.nod || p.look)) this.add(this.neck, qd.setFromEuler(eul.set(p.nod * DEG, p.look * DEG, 0)), p.spineW);
     }
     for (let s = 0; s < 2; s++) {
       const a = p.arm[s];
