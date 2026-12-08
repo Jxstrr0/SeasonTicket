@@ -9,7 +9,7 @@ import type { Crest } from '../sim/career/types';
 
 const SHAPES: readonly string[] = ['shield', 'round', 'diamond', 'banner'] satisfies Crest['shape'][];
 const PATTERNS: readonly string[] = ['plain', 'stripes', 'hoops', 'halves', 'sash', 'chevron'] satisfies Crest['pattern'][];
-const ICONS: readonly string[] = ['none', 'star', 'crown', 'ball', 'wave', 'peak', 'tower', 'bird'] satisfies Crest['icon'][];
+const ICONS: readonly string[] = ['none', 'star', 'crown', 'ball', 'wave', 'peak', 'tower', 'bird', 'sun'] satisfies Crest['icon'][];
 
 /** What is wrong with the crest, or null if it can be drawn. */
 export function crestProblem(v: unknown): string | null {

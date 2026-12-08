@@ -7,6 +7,7 @@ import { C, closedSeatsByStand, defaultCrest, lastHomeCrowd, standSeats, type Ca
 import { STAND_IDS } from '../../sim/career/types';
 import type { StadiumSnapshot } from '../../render/stadium/types';
 import { renderCrest } from '../views/career/crest';
+import { isSupporter } from './supporter';
 
 /** The crest as a standalone SVG document (loadable as an image). */
 export function crestDocument(career: Career, size = 200, teamId = career.userTeamId): string {
@@ -78,5 +79,7 @@ export function buildStadiumSnapshot(
     attendance,
     condition: team.stadiumCondition,
     sponsors: boardSponsors(career, teamId),
+    // A Longlight Supporter's scarf hangs at their own ground only (looks only).
+    supporter: teamId === career.userTeamId && isSupporter(),
   };
 }

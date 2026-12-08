@@ -17,6 +17,8 @@ const COUNTER_REPORT = 'https://cloudflareinsights.com';
 /** Cloud backup (src/ui/career/cloud.ts), off until the owner switches it on: Longlight's shared cloud
  *  saves Worker, which keeps a copy of the save code (Kelbo.Website .github/worker/saves.js). */
 const CLOUD = 'https://saves.longlight.games/v1/seasonticket/';
+/** The Longlight Supporter check (src/ui/career/supporter.ts): a yes or a no, never an email. */
+const SUPPORTER = 'https://account.longlight.games/api/me';
 
 function sha256(text) {
   return `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
@@ -60,8 +62,9 @@ export function pagePolicy(html) {
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "media-src 'self' blob:",
-    // The game fetches only its own files, and cloud backup its copy from the saves Worker; blob: and data: are the 3D loaders reading their own pieces.
-    `connect-src 'self' blob: data: ${COUNTER_REPORT} ${CLOUD}`,
+    // The game fetches only its own files, cloud backup its copy from the saves Worker, and the Supporter check a yes or a no
+    // from the account Worker; blob: and data: are the 3D loaders reading their own pieces.
+    `connect-src 'self' blob: data: ${COUNTER_REPORT} ${CLOUD} ${SUPPORTER}`,
     // The match workers and the service worker are the game's own files; the texture decoder starts its workers from blob:.
     "worker-src 'self' blob:",
     "manifest-src 'self'",

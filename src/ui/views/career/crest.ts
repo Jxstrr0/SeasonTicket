@@ -18,7 +18,8 @@ export const CREST_PATTERNS: readonly { id: CrestPattern; label: string }[] = [
   { id: 'chevron', label: 'Chevron' },
 ];
 
-export const CREST_ICONS: readonly { id: CrestIcon; label: string }[] = [
+/** `supporter`: offered only to a Longlight Supporter (a thank-you; a crest that has it draws for anyone). */
+export const CREST_ICONS: readonly { id: CrestIcon; label: string; supporter?: boolean }[] = [
   { id: 'none', label: 'None' },
   { id: 'star', label: 'Star' },
   { id: 'crown', label: 'Crown' },
@@ -27,6 +28,15 @@ export const CREST_ICONS: readonly { id: CrestIcon; label: string }[] = [
   { id: 'peak', label: 'Peak' },
   { id: 'tower', label: 'Tower' },
   { id: 'bird', label: 'Bird' },
+  { id: 'sun', label: 'Sun (Longlight Supporter)', supporter: true },
+];
+
+/** Quick colour pairs from the Longlight palette, offered to Supporters on the new club screen. */
+export const LONGLIGHT_COLOURS: readonly { label: string; primary: string; secondary: string }[] = [
+  { label: 'Purple and lilac', primary: '#7b3fc4', secondary: '#b48ce8' },
+  { label: 'Clay and ivory', primary: '#d97757', secondary: '#faf9f5' },
+  { label: 'Slate and clay', primary: '#141413', secondary: '#d97757' },
+  { label: 'Ivory and purple', primary: '#faf9f5', secondary: '#7b3fc4' },
 ];
 
 const SHAPES: Record<CrestShape, string> = {
@@ -62,6 +72,7 @@ const ICONS: Record<Exclude<CrestIcon, 'none'>, string> = {
   peak: '<path d="M1 36 L15 10 L22 22 L28 14 L39 36 Z"/>',
   tower: '<path d="M10 38 L10 12 L7 12 L7 4 L13 4 L13 8 L17 8 L17 4 L23 4 L23 8 L27 8 L27 4 L33 4 L33 12 L30 12 L30 38 Z"/>',
   bird: '<path d="M2 20 C10 12 16 14 20 20 C24 14 30 12 38 20 C30 18 24 22 20 28 C16 22 10 18 2 20 Z"/>',
+  sun: '<circle cx="20" cy="20" r="9"/><path d="M18.5 1 H21.5 L20 8 Z M18.5 39 H21.5 L20 32 Z M1 18.5 V21.5 L8 20 Z M39 18.5 V21.5 L32 20 Z M5.5 7.6 L7.6 5.5 L11.5 11.5 Z M34.5 32.4 L32.4 34.5 L28.5 28.5 Z M7.6 34.5 L5.5 32.4 L11.5 28.5 Z M32.4 5.5 L34.5 7.6 L28.5 11.5 Z"/>',
 };
 
 let crestIds = 0;

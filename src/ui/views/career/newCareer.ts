@@ -4,7 +4,8 @@ import { CLUBS, SEASON_TUNING } from '../../../sim/data';
 import { cls, each, esc, safeColor } from '../../html';
 import { thousands } from '../../format';
 import type { NewCareerDraft } from '../../career/state';
-import { CREST_ICONS, CREST_PATTERNS, CREST_SHAPES, renderCrest } from './crest';
+import { CREST_ICONS, CREST_PATTERNS, CREST_SHAPES, LONGLIGHT_COLOURS, renderCrest } from './crest';
+import { isSupporter } from '../../career/supporter';
 
 export const MATCH_MODES: readonly { id: MatchMode; label: string; hint: string }[] = [
   { id: 'full', label: 'Full control', hint: 'You make every change. Play stops at half-time and for injuries and red cards.' },
@@ -54,6 +55,19 @@ export function renderCrestPreview(draft: NewCareerDraft): string {
   return renderCrest(draft.crest, 96, `${draft.branding.name} crest`);
 }
 
+/** Longlight colour pairs: a thank-you for Longlight Supporters, so only they see them. */
+function renderLonglightColours(): string {
+  if (!isSupporter()) return '';
+  return `<div class="ll-colours" role="group" aria-label="Longlight colours">
+    <span class="muted small">Longlight colours, for Supporters</span>
+    <div class="ll-colours__row">${each(
+      LONGLIGHT_COLOURS,
+      (p) =>
+        `<button type="button" class="ll-swatch" data-action="ll-colours" data-primary="${esc(p.primary)}" data-secondary="${esc(p.secondary)}" aria-label="${esc(p.label)}" title="${esc(p.label)}"><span style="background:${safeColor(p.primary, '#000')}"></span><span style="background:${safeColor(p.secondary, '#fff')}"></span></button>`,
+    )}</div>
+  </div>`;
+}
+
 function renderBrandStep(draft: NewCareerDraft): string {
   const b = draft.branding;
   const c = draft.crest;
@@ -73,13 +87,17 @@ function renderBrandStep(draft: NewCareerDraft): string {
           <label>Main colour<input class="field colour" type="color" name="primary" data-draft="primary" value="${esc(safeColor(b.primary, '#223355'))}"></label>
           <label>Second colour<input class="field colour" type="color" name="secondary" data-draft="secondary" value="${esc(safeColor(b.secondary, '#ffffff'))}"></label>
         </div>
+        ${renderLonglightColours()}
       </div>
       <div class="card">
         <div class="card-title">Crest</div>
         <div class="field-grid">
           <label>Shape<select class="field" data-draft="shape">${each(CREST_SHAPES, (s) => option(s.id, s.label, c.shape))}</select></label>
           <label>Pattern<select class="field" data-draft="pattern">${each(CREST_PATTERNS, (s) => option(s.id, s.label, c.pattern))}</select></label>
-          <label>Icon<select class="field" data-draft="icon">${each(CREST_ICONS, (s) => option(s.id, s.label, c.icon))}</select></label>
+          <label>Icon<select class="field" data-draft="icon">${each(
+            CREST_ICONS.filter((s) => !s.supporter || isSupporter() || s.id === c.icon),
+            (s) => option(s.id, s.label, c.icon),
+          )}</select></label>
           <label>Initials<input class="field" data-draft="initials" maxlength="3" value="${esc(c.initials)}"></label>
         </div>
       </div>

@@ -536,3 +536,38 @@ export function signTexture(snap: Pick<StadiumSnapshot, 'primary' | 'secondary' 
   s.done();
   return s;
 }
+
+/**
+ * A Longlight Supporter's scarf, hung over the front of the main stand (looks
+ * only; see buildBanner in model.ts). Knitted bars in the studio's purple and
+ * lilac, clay ends with a fringe, and the words in ivory.
+ */
+export function scarfTexture(anisotropy: number): ScreenTexture {
+  const s = new ScreenTexture(1024, 86, anisotropy);
+  const { ctx, w, h } = s;
+  ctx.fillStyle = '#7b3fc4';
+  ctx.fillRect(0, 0, w, h);
+  // knitted bars along the edges
+  ctx.fillStyle = '#b48ce8';
+  ctx.fillRect(0, 8, w, 8);
+  ctx.fillRect(0, h - 16, w, 8);
+  // clay ends with a fringe
+  const end = 70;
+  ctx.fillStyle = '#d97757';
+  ctx.fillRect(0, 0, end, h);
+  ctx.fillRect(w - end, 0, end, h);
+  ctx.fillStyle = '#faf9f5';
+  for (const x0 of [end - 14, w - end + 6]) ctx.fillRect(x0, 0, 8, h);
+  ctx.fillStyle = '#7b3fc4';
+  for (let y = 4; y < h; y += 10) {
+    ctx.fillRect(0, y, 18, 4);
+    ctx.fillRect(w - 18, y, 18, 4);
+  }
+  ctx.fillStyle = '#faf9f5';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `900 ${h * 0.46}px ${FONT}`;
+  ctx.fillText('LONGLIGHT SUPPORTERS', w / 2, h / 2 + 2);
+  s.done();
+  return s;
+}

@@ -79,6 +79,8 @@ export interface OfficeSnapshot {
   posts: number;
   /** The radio on the credenza is playing (its dial glows). */
   radio: boolean;
+  /** A Longlight Supporter on this phone: their poster hangs on the far wall (looks only). */
+  supporter?: boolean;
 }
 
 /** What the office asks the menus to do. */

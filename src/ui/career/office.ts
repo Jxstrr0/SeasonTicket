@@ -9,6 +9,7 @@ import officeTuning from '../../data/tuning/office.json';
 import type { OfficeFrontPage, OfficeSnapshot, OfficeTrophy, OfficeVisitorCall } from '../../render/office/types';
 import { careerWeekLabel, unreadCount } from '../views/career/hub';
 import { buildStadiumSnapshot, crestDocument } from './stadiumSnapshot';
+import { isSupporter } from './supporter';
 
 interface GrowthLevel {
   level: number;
@@ -127,5 +128,6 @@ export function buildOfficeSnapshot(career: Career): OfficeSnapshot {
     radio: false,
     news: frontPageSnapshot(career),
     posts: career.news.posts.filter((p) => p.weekIndex === career.weekIndex - 1).length,
+    supporter: isSupporter(),
   };
 }

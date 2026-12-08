@@ -73,7 +73,8 @@ export interface ClubBooks {
 
 export type CrestShape = 'shield' | 'round' | 'diamond' | 'banner';
 export type CrestPattern = 'plain' | 'stripes' | 'hoops' | 'halves' | 'sash' | 'chevron';
-export type CrestIcon = 'none' | 'star' | 'crown' | 'ball' | 'wave' | 'peak' | 'tower' | 'bird';
+/** 'sun' is a Longlight Supporter's emblem: offered only to Supporters, drawn for everyone. */
+export type CrestIcon = 'none' | 'star' | 'crown' | 'ball' | 'wave' | 'peak' | 'tower' | 'bird' | 'sun';
 
 export interface Crest {
   shape: CrestShape;

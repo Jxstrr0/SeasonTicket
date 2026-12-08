@@ -115,6 +115,52 @@ function rugTexture(snap: OfficeSnapshot): CanvasTexture {
   return t;
 }
 
+/**
+ * A Longlight Supporter's poster for the office wall: the studio's mark (the same sun and bar
+ * as the game's own, src/ui/brand.ts) on Longlight purple, and a thank-you.
+ */
+function supporterPosterTexture(anisotropy: number): CanvasTexture {
+  const w = 500;
+  const h = 700;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = anisotropy;
+  const g = c.getContext('2d');
+  if (!g) return tex;
+  const font = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#4f2690');
+  sky.addColorStop(1, '#7b3fc4');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#b48ce8';
+  g.lineWidth = 6;
+  g.strokeRect(18, 18, w - 36, h - 36);
+  // the mark: a half sun resting on a bar
+  g.fillStyle = '#d97757';
+  g.beginPath();
+  g.arc(w / 2, 300, 120, Math.PI, 0);
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#faf9f5';
+  g.fillRect(w / 2 - 150, 312, 300, 24);
+  g.textAlign = 'center';
+  g.fillStyle = '#faf9f5';
+  g.font = `900 64px ${font}`;
+  g.fillText('LONGLIGHT', w / 2, 430);
+  g.fillStyle = '#b48ce8';
+  g.fillText('SUPPORTER', w / 2, 500);
+  g.fillStyle = '#faf9f5';
+  g.font = `600 26px ${font}`;
+  g.fillText('Thanks for backing the club', w / 2, 580);
+  g.fillText('and keeping the game free', w / 2, 616);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function buildProps(gltf: GLTF, tier: TierSettings, anisotropy: number): Props {
   const root = new Group();
   root.name = 'props';
@@ -313,6 +359,19 @@ export function buildProps(gltf: GLTF, tier: TierSettings, anisotropy: number): 
   crestFrame.add(crestPlane);
   root.add(crestFrame);
 
+  // A Longlight Supporter's poster, between the crest and the door (looks only; shown by update).
+  const posterTex = own(supporterPosterTexture(anisotropy));
+  const poster = new Group();
+  poster.position.set(1.42, 1.55, -4.985);
+  const posterBack = new Mesh(own(new BoxGeometry(0.54, 0.74, 0.012)), black);
+  posterBack.position.z = 0.006;
+  poster.add(posterBack);
+  const posterFace = new Mesh(own(new PlaneGeometry(0.5, 0.7)), own(new MeshStandardMaterial({ map: posterTex, roughness: 0.7, metalness: 0 })));
+  posterFace.position.z = 0.0125;
+  poster.add(posterFace);
+  poster.visible = false;
+  root.add(poster);
+
   const hands: { pivot: Object3D; base: number }[] = [];
   const clock = take(gltf, 'wall_clock');
   if (clock) {
@@ -437,6 +496,7 @@ export function buildProps(gltf: GLTF, tier: TierSettings, anisotropy: number): 
       paintPhone(phoneScreen, snap);
       led.visible = snap.bids > 0 || !!snap.deadline;
       dial.material = snap.radio ? dialOn : dialOff;
+      poster.visible = !!snap.supporter;
       byLevel.forEach((items, lvl) => {
         for (const o of items) o.visible = snap.level >= lvl;
       });

@@ -1327,3 +1327,25 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .cloud-code b { grid-column: 1; font-family: ui-monospace, Menlo, monospace; font-size: 16px; letter-spacing: 0.04em; }
 .cloud-code button { grid-column: 2; grid-row: 1 / span 2; }
 .cloud-field { width: 100%; margin: 8px 0; font-family: ui-monospace, Menlo, monospace; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* ------------------------------------------------ Longlight Supporter */
+/* A studio piece (src/ui/career/supporterLine.ts): the studio's own colours, written out. */
+.ll-supporter {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 3px 11px 3px 8px; border-radius: 999px;
+  border: 1px solid #b48ce8; background: rgb(123 63 196 / 0.3); color: #faf9f5;
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.03em;
+}
+.ll-supporter__sun { width: 14px; height: 7px; border-radius: 7px 7px 0 0; background: #d97757; box-shadow: 0 2px 0 #faf9f5; }
+.ll-supporter-line { display: grid; justify-items: start; gap: 4px; margin-top: 10px; }
+.ll-supporter-line p { margin: 0; }
+.ll-supporter-line .link { display: inline-flex; align-items: center; min-height: 44px; }
+/* Longlight colour pairs on the new club screen (Supporters only). */
+.ll-colours { display: grid; gap: 6px; margin-top: 12px; }
+.ll-colours__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ll-swatch {
+  display: inline-flex; width: 56px; height: 44px; padding: 0; overflow: hidden;
+  border: 1px solid var(--line, #444); border-radius: 10px; background: none; cursor: pointer;
+}
+.ll-swatch span { flex: 1; }
+.credits-studio .ll-supporter-line { justify-items: center; text-align: center; }
