@@ -22,10 +22,10 @@ afterEach(() => vi.unstubAllGlobals());
 describe('why-support lines', () => {
   it('shows each line as one link to the tip page', async () => {
     const { whyHtml } = await load(false);
-    expect(whyHtml('title')).toContain('Longlight is one person on the prairies.');
-    expect(whyHtml('title')).toContain('<u>Supporters keep the lights on</u>');
-    expect(whyHtml('menu', 'Support Longlight')).toContain('Enjoying this?');
-    expect(whyHtml('win')).toContain('<u>back it here</u>');
+    expect(whyHtml('title')).toContain('One person makes these out on the prairies.');
+    expect(whyHtml('title')).toContain('<u>Supporters keep the floodlights on</u>');
+    expect(whyHtml('menu', 'Support Longlight')).toContain('Supporters pay for the next update');
+    expect(whyHtml('win')).toContain('<u>chip in for the next one</u>');
     for (const w of ['title', 'menu', 'win'] as const) {
       expect(whyHtml(w)).toContain(`href="${URL}"`);
       expect(whyHtml(w)).toContain('target="_blank" rel="noopener"');

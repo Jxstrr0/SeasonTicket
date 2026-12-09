@@ -379,14 +379,14 @@
     "daySelfLit": 0.12,
     "nightSelfLit": 1,
     "ambient": {
-      "_about": "The title screen's slow turn around the ground at dusk (Stage 7.6): degrees a second, the camera's elevation and zoom, the sky's top and horizon colours (Longlight purple to copper), and how brightly the stands' own lights glow.",
+      "_about": "The title screen's slow turn around the ground at dusk (Stage 7.6): degrees a second, the camera's elevation and zoom, the sky's top and horizon colours (a floodlit night: deep blue to a hazy blue-grey), and how brightly the stands' own lights glow.",
       "driftDegPerSec": 2.2,
       "startAzimuth": 150,
       "elevation": 11,
       "zoom": 1.25,
-      "skyTop": "#3a2670",
-      "skyHorizon": "#c98a6c",
-      "fog": "#9a6a72",
+      "skyTop": "#0b1a26",
+      "skyHorizon": "#4f6a74",
+      "fog": "#3c5059",
       "selfLit": 0.85,
       "fps": 30
     }

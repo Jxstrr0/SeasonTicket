@@ -105,7 +105,7 @@ export async function createOffice(container: HTMLElement, opts: OfficeOptions):
   canvas.addEventListener('webglcontextlost', onLost);
 
   const scene = new Scene();
-  scene.background = new Color('#0b1020');
+  scene.background = new Color('#0c130f');
   const camera = new PerspectiveCamera(CAM.fov, 1, 0.05, 2000);
   camera.position.fromArray(CAM.position);
 

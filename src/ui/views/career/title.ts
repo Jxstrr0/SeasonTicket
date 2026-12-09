@@ -26,7 +26,7 @@ export function renderCareerTitle(title: TitleState, places?: number): string {
   const savesOpen = !!title.saves || !!confirm;
   const head = `<header class="masthead">
       <h1>Season Ticket</h1>
-      <p class="tagline">Own the club. Hire the coach. Change the game from the touchline.</p>
+      <p class="tagline">Run the club from the boardroom to the touchline.</p>
     </header>
     ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}`;
   if (savesOpen) {
@@ -46,7 +46,7 @@ export function renderCareerTitle(title: TitleState, places?: number): string {
         <span class="continue-info"><b>Continue</b><span class="small">${esc(saved.club)} · Season ${esc(saved.season)}</span></span>
       </button>`
     : `<button type="button" class="title-main" data-action="new-career">
-        <span class="continue-info"><b>Start a career</b><span class="small">Pick a club in the Kestrel Football League, make it yours, keep it solvent</span></span>
+        <span class="continue-info"><b>Start a career</b><span class="small">Pick a club in the Kestrel League and keep it out of the red</span></span>
       </button>`;
   const safe = places === undefined ? '' : places > 1 ? `safe in ${places} places` : 'only on this phone';
   const dot = saved && places !== undefined ? `<i class="sdot${places > 1 ? '' : ' warn'}" aria-hidden="true"></i>` : '';

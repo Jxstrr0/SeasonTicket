@@ -77,8 +77,8 @@ function inkOn(hex: string): string {
 export function paintLaptop(s: ScreenTexture, snap: OfficeSnapshot): void {
   const { ctx, w, h } = s;
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#16203d');
-  g.addColorStop(1, '#0b1020');
+  g.addColorStop(0, '#1b2820');
+  g.addColorStop(1, '#0c130f');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = snap.primary;
@@ -88,14 +88,14 @@ export function paintLaptop(s: ScreenTexture, snap: OfficeSnapshot): void {
   ctx.textBaseline = 'middle';
   ctx.fillText(fitText(ctx, `${snap.shortName} · Finances`, w - 40), 20, 28);
 
-  ctx.fillStyle = '#9aa3c2';
+  ctx.fillStyle = '#a6b2a9';
   ctx.font = `600 22px ${FONT}`;
   ctx.fillText('Cash', 20, 92);
-  ctx.fillStyle = snap.cashNegative ? '#ff8a8a' : '#f2c14e';
+  ctx.fillStyle = snap.cashNegative ? '#ff8a8a' : '#ede0bc';
   ctx.font = `800 64px ${FONT}`;
   ctx.fillText(fitText(ctx, snap.cash, w - 40), 20, 146);
 
-  ctx.fillStyle = '#9aa3c2';
+  ctx.fillStyle = '#a6b2a9';
   ctx.font = `600 22px ${FONT}`;
   ctx.fillText('Payroll', 20, 210);
   ctx.fillStyle = '#f4f5fa';
@@ -113,12 +113,12 @@ export function paintLaptop(s: ScreenTexture, snap: OfficeSnapshot): void {
     y += 60;
   }
   if (snap.sponsorOffers > 0) {
-    ctx.fillStyle = '#4ecdc4';
+    ctx.fillStyle = '#8cc7ff';
     ctx.font = `700 24px ${FONT}`;
     ctx.fillText(`${snap.sponsorOffers} sponsor offer${snap.sponsorOffers === 1 ? '' : 's'} waiting`, 20, y);
     y += 44;
   }
-  ctx.fillStyle = '#9aa3c2';
+  ctx.fillStyle = '#a6b2a9';
   ctx.font = `500 20px ${FONT}`;
   ctx.fillText(fitText(ctx, snap.weekLabel, w - 40), 20, h - 26);
   s.done();
@@ -128,13 +128,13 @@ export function paintTv(s: ScreenTexture, snap: OfficeSnapshot): void {
   const { ctx, w, h } = s;
   ctx.fillStyle = '#0a0f1e';
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#141b33';
+  ctx.fillStyle = '#16201a';
   ctx.fillRect(0, 0, w, 76);
-  ctx.fillStyle = '#f2c14e';
+  ctx.fillStyle = '#ede0bc';
   ctx.font = `800 38px ${FONT}`;
   ctx.textBaseline = 'middle';
   ctx.fillText(fitText(ctx, snap.leagueName, w * 0.6), 28, 40);
-  ctx.fillStyle = '#9aa3c2';
+  ctx.fillStyle = '#a6b2a9';
   ctx.font = `600 26px ${FONT}`;
   ctx.textAlign = 'right';
   ctx.fillText(fitText(ctx, snap.weekLabel, w * 0.36), w - 28, 40);
@@ -144,9 +144,9 @@ export function paintTv(s: ScreenTexture, snap: OfficeSnapshot): void {
     paintMiniTable(ctx, snap, w * 0.6, 92, w * 0.4 - 20, h - 92 - 76);
   } else paintTable(ctx, snap, w, h);
 
-  ctx.fillStyle = '#141b33';
+  ctx.fillStyle = '#16201a';
   ctx.fillRect(0, h - 64, w, 64);
-  ctx.fillStyle = '#4ecdc4';
+  ctx.fillStyle = '#8cc7ff';
   ctx.font = `700 28px ${FONT}`;
   ctx.fillText(fitText(ctx, snap.nextFixture ?? 'Season over', w - 56), 28, h - 32);
   s.done();
@@ -224,7 +224,7 @@ function paintMiniTable(ctx: CanvasRenderingContext2D, snap: OfficeSnapshot, x: 
     const ink = r.user ? inkOn(snap.primary) : '#f4f5fa';
     const mid = ry + (rowH - 6) / 2;
     ctx.font = `700 26px ${FONT}`;
-    ctx.fillStyle = r.user ? ink : '#9aa3c2';
+    ctx.fillStyle = r.user ? ink : '#a6b2a9';
     ctx.fillText(String(r.pos), x + 14, mid);
     ctx.fillStyle = ink;
     ctx.fillText(r.abbr, x + 64, mid);
@@ -242,7 +242,7 @@ function paintTable(ctx: CanvasRenderingContext2D, snap: OfficeSnapshot, w: numb
   const top = 100;
   const rowH = Math.min(58, (h - top - 80) / Math.max(rows.length, 1));
   ctx.font = `600 22px ${FONT}`;
-  ctx.fillStyle = '#9aa3c2';
+  ctx.fillStyle = '#a6b2a9';
   ctx.fillText('Club', 110, top + 6);
   ctx.textAlign = 'right';
   ctx.fillText('P', w - 190, top + 6);
@@ -261,7 +261,7 @@ function paintTable(ctx: CanvasRenderingContext2D, snap: OfficeSnapshot, w: numb
     const ink = r.user ? inkOn(snap.primary) : '#f4f5fa';
     const mid = y + (rowH - 6) / 2;
     ctx.font = `700 30px ${FONT}`;
-    ctx.fillStyle = r.user ? ink : '#9aa3c2';
+    ctx.fillStyle = r.user ? ink : '#a6b2a9';
     ctx.fillText(String(r.pos), 40, mid);
     ctx.fillStyle = ink;
     ctx.fillText(r.abbr, 110, mid);
@@ -272,7 +272,7 @@ function paintTable(ctx: CanvasRenderingContext2D, snap: OfficeSnapshot, w: numb
     ctx.fillText(String(r.points), w - 40, mid);
     ctx.textAlign = 'left';
     if (r.pos === 6 && i === 5) {
-      ctx.strokeStyle = '#f2c14e';
+      ctx.strokeStyle = '#ede0bc';
       ctx.setLineDash([10, 8]);
       ctx.lineWidth = 3;
       ctx.beginPath();

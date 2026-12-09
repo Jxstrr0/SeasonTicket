@@ -14,7 +14,7 @@
   gap: 8px;
   padding: 6px 10px;
   border-bottom: 1px solid var(--line);
-  background: rgba(11, 16, 32, 0.92);
+  background: rgba(9, 16, 12, 0.92);
 }
 .lab-back { display: inline-flex; align-items: center; justify-content: center; padding: 0; text-decoration: none; font-size: 1.6rem; line-height: 1; }
 .lab-score { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; font-weight: 700; }
@@ -52,7 +52,7 @@
   margin: 0;
   padding: 2px 10px;
   border-radius: 999px;
-  background: rgba(11, 16, 32, 0.72);
+  background: rgba(9, 16, 12, 0.72);
   font-size: 0.8rem;
   pointer-events: none;
   white-space: nowrap;
@@ -66,7 +66,7 @@
   padding: 10px 18px;
   border-radius: 12px;
   border: 3px solid var(--c, var(--accent));
-  background: rgba(11, 16, 32, 0.9);
+  background: rgba(9, 16, 12, 0.9);
   text-align: center;
   font-size: 1.05rem;
   pointer-events: none;
