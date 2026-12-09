@@ -28,6 +28,8 @@ const AGAIN_MS = 30 * 1000; // re-check at most this often (on returning to the 
 type Listener = (yes: boolean) => void;
 
 function read(): boolean {
+  // The check never runs on itch, so a yes found in storage there was put in by something else.
+  if (ON_ITCH) return false;
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { yes?: unknown; at?: unknown } | null;
     const now = Date.now();

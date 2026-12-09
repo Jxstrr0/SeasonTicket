@@ -17,6 +17,13 @@
 // a backup code or the save, and never sent in a body (the Worker files
 // copies under a hash). Every storage call is wrapped: private windows and
 // full storage never stop the game.
+//
+// The itch.io copy (1.13.1.1, `restoreOnly`): on itch every game runs from
+// one shared address, so another itch game can read this one's storage, and
+// could plant a cloud key of its own to have the save sent to a code it
+// knows. There the key is never read or written and nothing is ever sent;
+// `find` still fetches a copy for the game's own restore, and the code typed
+// is not kept.
 
 const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no 0, 1, I, L or O to misread
 const KEEPALIVE_MAX = 60_000; // a keepalive request may carry about 64 KB at most
@@ -44,6 +51,8 @@ export interface CloudOptions {
   changed?: () => void;
   /** quiet time before a copy goes up, ms */
   wait?: number;
+  /** The itch.io copy: never read or write the key, never send; `find` only. */
+  restoreOnly?: boolean;
 }
 
 export type CloudFind = { ok: true; backup: string; savedAt: number } | { ok: false; reason: string };
@@ -125,10 +134,13 @@ export class Cloud {
   onChange: (() => void) | null = null;
 
   private readonly o: CloudOptions;
+  /** True in the itch.io copy: Restore from the cloud only, and no cloud code is kept. */
+  readonly restoreOnly: boolean;
 
   constructor(o: CloudOptions) {
     this.o = o;
-    if (typeof window !== 'undefined') {
+    this.restoreOnly = o.restoreOnly === true;
+    if (typeof window !== 'undefined' && !this.restoreOnly) {
       window.addEventListener('pagehide', () => {
         if (this.dirty) void this.send(true);
       });
@@ -142,6 +154,8 @@ export class Cloud {
   }
 
   get state(): CloudState {
+    // Restore only: whatever sits under the key (another itch game could have put it there) is never read.
+    if (this.restoreOnly) return { code: null, on: false, last: 0, fp: '' };
     if (!this.s) {
       let raw: string | null;
       try {
@@ -155,6 +169,7 @@ export class Cloud {
   }
 
   private store(): void {
+    if (this.restoreOnly) return;
     try {
       localStorage.setItem(this.o.key, JSON.stringify(this.state));
     } catch {
@@ -179,12 +194,13 @@ export class Cloud {
 
   /** The game just saved: a copy goes up once things go quiet. */
   soon(): void {
-    if (!this.state.on) return;
+    if (this.restoreOnly || !this.state.on) return;
     this.dirty = true;
     if (this.timer === undefined) this.timer = setTimeout(() => void this.send(false), this.o.wait ?? 15000);
   }
 
   setOn(on: boolean): void {
+    if (this.restoreOnly) return;
     this.state.on = on;
     this.error = '';
     this.store();
@@ -197,6 +213,7 @@ export class Cloud {
 
   /** "Back up now": send even an unchanged game. */
   now(): void {
+    if (this.restoreOnly) return;
     this.force = true;
     this.dirty = true;
     void this.send(false);
@@ -206,7 +223,7 @@ export class Cloud {
     clearTimeout(this.timer);
     this.timer = undefined;
     const c = this.state;
-    if (!c.on || (!this.dirty && !this.force)) return;
+    if (this.restoreOnly || !c.on || (!this.dirty && !this.force)) return;
     const busy = this.o.busy?.() ?? false;
     if (!leaving && (this.sending || busy)) {
       this.timer = setTimeout(() => void this.send(false), this.o.wait ?? 15000);
@@ -292,7 +309,7 @@ export class Cloud {
   /** After a cloud copy has been checked and restored: this phone backs up to that code from now on. */
   adopt(text: string, savedAt: number): void {
     const code = cleanCloudCode(text);
-    if (!code) return;
+    if (!code || this.restoreOnly) return; // the itch copy forgets the code: nothing to keep in shared storage
     let fp = '';
     try {
       const now = this.o.fingerprintOf ? this.o.fingerprintOf() : this.o.backup();
@@ -311,6 +328,7 @@ export class Cloud {
   /** One short word or two for the heading: "Off", "Backed up 3 min ago". */
   status(): string {
     const c = this.state;
+    if (this.restoreOnly) return 'Restore only';
     if (!c.on) return 'Off';
     if (this.error === 'offline') return 'Offline';
     if (this.error) return 'Not sent';
@@ -320,6 +338,8 @@ export class Cloud {
   /** The line under the heading. */
   info(): string {
     const c = this.state;
+    if (this.restoreOnly)
+      return 'On itch.io every game shares one storage area, so this copy keeps no cloud code and never backs up by itself. To take this career to seasonticket.longlight.games, use the backup code above.';
     if (!c.on)
       return c.code
         ? 'Off. Your cloud code below still holds the last copy that went up.'
