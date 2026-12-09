@@ -107,6 +107,7 @@ import { UiSounds } from '../../render/audio/uiSounds';
 import { OfficeAudio } from '../../render/audio/officeAudio';
 import { cuesFor, type CueState } from './uiSound';
 import { Cloud, showCloudCode } from './cloud';
+import { ON_ITCH } from '../onItch';
 import { STORAGE_KEY } from '../../game/save';
 import { officeVisitor } from './office';
 import { HUB_TABS, LIVE_SPEEDS, MARKET_PAGE, PITCH_SPEEDS, STADIUM_PICKS, initialUi, storeHighlights, storeLiveFull, storeLivePitch, storeMatch3d, storeShowFps, storeMix, storeRadio, type HubTab, type LeagueTab, type LivePanel, type MarketView, type NewCareerDraft, type Screen, type StadiumPick, type UiState, type WeekRun } from './state';
@@ -250,6 +251,8 @@ export class CareerApp {
     },
     busy: () => this.weeks.playing || !!this.career?.liveMatch,
     changed: () => this.showCloud(),
+    // The itch.io copy keeps no cloud code: every itch game shares one storage area (./cloud.ts).
+    restoreOnly: ON_ITCH,
   });
   /** A cloud copy being loaded: once its career is in, this phone backs up to the same cloud code. */
   private pendingCloud: { code: string; savedAt: number } | null = null;
@@ -1778,15 +1781,15 @@ export class CareerApp {
       phone: career ? 'Saves after every action' : null,
       code: made ? `Made ${made}` : 'Not made yet',
       codeOk: !!made,
-      cloud: cloud.on ? status : 'Off · keeps a free copy online',
-      cloudOk: working,
+      cloud: this.cloud.restoreOnly ? 'Restore only on itch.io' : cloud.on ? status : 'Off · keeps a free copy online',
+      cloudOk: working || this.cloud.restoreOnly, // nothing to switch on there, so no warning colour
       places: 1 + (recent ? 1 : 0) + (cloudOk ? 1 : 0),
     };
   }
 
   private cloudView(): CloudView {
     const c = this.cloud.state;
-    return { on: c.on, status: this.cloud.status(), info: this.cloud.info(), code: c.code ? showCloudCode(c.code) : null };
+    return { on: c.on, status: this.cloud.status(), info: this.cloud.info(), code: c.code ? showCloudCode(c.code) : null, restoreOnly: this.cloud.restoreOnly };
   }
 
   /** Redraws the cloud part of the Saves screen in place (a re-render would drop the code's selection). */
@@ -1859,7 +1862,7 @@ export class CareerApp {
     const cloud = this.pendingCloud;
     this.pendingCloud = null;
     this.ui.title.cloudText = '';
-    this.ui.flash = { kind: 'ok', text: cloud ? 'Loaded from the cloud. This phone now backs up to the same cloud code.' : 'Save code loaded.' };
+    this.ui.flash = { kind: 'ok', text: cloud ? (this.cloud.restoreOnly ? 'Loaded from the cloud.' : 'Loaded from the cloud. This phone now backs up to the same cloud code.') : 'Save code loaded.' };
     this.save();
     if (cloud) this.cloud.adopt(cloud.code, cloud.savedAt);
     this.refreshSummary();

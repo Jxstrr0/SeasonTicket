@@ -38,10 +38,16 @@ export interface CloudView {
   info: string;
   /** "K7QF-2MXP-9WCD-HT4R", or null before the first copy goes up. */
   code: string | null;
+  /** The itch.io copy: no switch, no code, no Back up now (see ../../career/cloud). */
+  restoreOnly?: boolean;
 }
 
 /** The cloud part of the Saves screen; redrawn in place when a copy goes up. */
 export function renderCloud(cloud: CloudView): string {
+  if (cloud.restoreOnly)
+    return `<div class="card-title cloud-head">Cloud backup <span class="muted small">${esc(cloud.status)}</span></div>
+      <p class="muted small">${esc(cloud.info)}</p>
+      <p class="muted small">To bring a career here from seasonticket.longlight.games, open the title screen, then Saves, and use Load from the cloud with its cloud code. The code is used once and not kept.</p>`;
   return `<div class="card-title cloud-head">Cloud backup <span class="muted small">${esc(cloud.status)}</span></div>
       <div class="setting-row cloud-switch">
         <p class="muted small">${esc(cloud.info)}</p>
