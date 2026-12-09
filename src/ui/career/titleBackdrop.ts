@@ -11,27 +11,27 @@ import type { QualityTier } from '../../render/quality';
 import type { StadiumSnapshot } from '../../render/stadium/types';
 import type { TitleSceneHandle } from './titleScene';
 
-/** A dusk sky over a floodlit bowl, in the studio's purple and copper. */
+/** A night sky over a floodlit bowl, in the game's own colours (1.13.0.0): deep blue, chalk and programme cream. */
 const STILL = `<svg class="title-still" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
   <defs>
     <linearGradient id="tb-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1c1430"/><stop offset="0.45" stop-color="#583696"/><stop offset="0.8" stop-color="#c2826a"/><stop offset="1" stop-color="#e0a47f"/>
+      <stop offset="0" stop-color="#070e14"/><stop offset="0.45" stop-color="#0f2230"/><stop offset="0.8" stop-color="#2c4654"/><stop offset="1" stop-color="#4d6670"/>
     </linearGradient>
-    <radialGradient id="tb-glow"><stop offset="0" stop-color="#fff4dc" stop-opacity="0.95"/><stop offset="1" stop-color="#fff4dc" stop-opacity="0"/></radialGradient>
+    <radialGradient id="tb-glow"><stop offset="0" stop-color="#f2f7ff" stop-opacity="0.95"/><stop offset="1" stop-color="#f2f7ff" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="1600" height="900" fill="url(#tb-sky)"/>
-  <path d="M0 760 Q180 700 360 735 T760 720 T1180 730 T1600 700 V900 H0z" fill="#2b2038" opacity="0.7"/>
-  <ellipse cx="800" cy="700" rx="520" ry="60" fill="#f3d9a8" opacity="0.18"/>
-  <g fill="#1c1820">
+  <path d="M0 760 Q180 700 360 735 T760 720 T1180 730 T1600 700 V900 H0z" fill="#0e1a1f" opacity="0.7"/>
+  <ellipse cx="800" cy="700" rx="520" ry="60" fill="#e9f2ff" opacity="0.16"/>
+  <g fill="#0b1310">
     <path d="M220 900 V735 Q800 655 1380 735 V900z"/>
-    <path d="M190 748 L220 700 Q800 612 1380 700 L1410 748 Q800 662 190 748z" fill="#2a2233"/>
+    <path d="M190 748 L220 700 Q800 612 1380 700 L1410 748 Q800 662 190 748z" fill="#15211b"/>
     <rect x="296" y="520" width="9" height="210"/><rect x="1295" y="520" width="9" height="210"/>
     <rect x="553" y="585" width="7" height="95"/><rect x="1040" y="585" width="7" height="95"/>
     <rect x="272" y="502" width="56" height="24" rx="3"/><rect x="1272" y="502" width="56" height="24" rx="3"/>
     <rect x="536" y="570" width="42" height="18" rx="3"/><rect x="1022" y="570" width="42" height="18" rx="3"/>
   </g>
   <g fill="url(#tb-glow)"><circle cx="300" cy="514" r="66"/><circle cx="1300" cy="514" r="66"/><circle cx="557" cy="579" r="44"/><circle cx="1043" cy="579" r="44"/></g>
-  <g fill="none" stroke-width="2"><path d="M250 770 Q800 696 1350 770" stroke="#c2826a" opacity="0.55"/><path d="M240 800 Q800 728 1360 800" stroke="#583696" opacity="0.6"/><path d="M232 832 Q800 762 1368 832" stroke="#583696" opacity="0.45"/></g>
+  <g fill="none" stroke-width="2"><path d="M250 770 Q800 696 1350 770" stroke="#ede0bc" opacity="0.5"/><path d="M240 800 Q800 728 1360 800" stroke="#8cc7ff" opacity="0.4"/><path d="M232 832 Q800 762 1368 832" stroke="#8cc7ff" opacity="0.3"/></g>
 </svg>`;
 
 let root: HTMLDivElement | null = null;

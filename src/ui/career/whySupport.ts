@@ -16,9 +16,9 @@ export type WhyWhere = 'title' | 'menu' | 'win';
 
 /** Each line in three parts: before, the underlined words, after. */
 const LINES: Record<WhyWhere, [string, string, string]> = {
-  title: ['Longlight is one person on the prairies. ', 'Supporters keep the lights on', ', and get 6 more games.'],
-  menu: ['Enjoying this? ', 'Supporters fund the next update', ', plus a little extra in every game.'],
-  win: ['Nice run! If this game gave you a good break, you can ', 'back it here', '.'],
+  title: ['One person makes these out on the prairies. ', 'Supporters keep the floodlights on', ' and get the games still in development.'],
+  menu: ['', 'Supporters pay for the next update', ' and get a few extras in every game.'],
+  win: ['Good win. If the match made your break, you can ', 'chip in for the next one', '.'],
 };
 
 /** A why-support line as one link; `plain` is what a Supporter sees instead ('' for nothing). */

@@ -1,3 +1,5 @@
+import '@fontsource-variable/oswald';
+import '@fontsource-variable/figtree';
 import './ui/base.css';
 import { bootCareer } from './ui/career/boot';
 import { bootDone, bootFailed, bootStep, stylesReady } from './ui/bootScreen';

@@ -325,13 +325,13 @@ function extrasSvg(stadium: Stadium): string {
   }
   // LED ribbon round the pitch.
   if (u.signage > 0) {
-    out.push(`<rect x="${px0 - 1.6}" y="${py0 - 1.6}" width="${PL + 3.2}" height="${PW + 3.2}" fill="none" stroke="#4ecdc4" stroke-width="${0.5 + u.signage * 0.4}" stroke-dasharray="6 1.2"/>`);
+    out.push(`<rect x="${px0 - 1.6}" y="${py0 - 1.6}" width="${PL + 3.2}" height="${PW + 3.2}" fill="none" stroke="#8cc7ff" stroke-width="${0.5 + u.signage * 0.4}" stroke-dasharray="6 1.2"/>`);
   }
   // The video board over the South End.
   if (u.videoBoard > 0) {
     const w = 3 + u.videoBoard * 1.2;
     const h = 10 + u.videoBoard * 4;
-    out.push(`<rect x="${W - w - 1.5}" y="${CY - h / 2}" width="${w}" height="${h}" rx="0.6" fill="#11151c" stroke="#4ecdc4" stroke-width="0.6"/>`);
+    out.push(`<rect x="${W - w - 1.5}" y="${CY - h / 2}" width="${w}" height="${h}" rx="0.6" fill="#11151c" stroke="#8cc7ff" stroke-width="0.6"/>`);
   }
   return out.join('');
 }

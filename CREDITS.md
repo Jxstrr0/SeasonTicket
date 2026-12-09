@@ -46,6 +46,8 @@ The app icon (`public/icons/`, the Longlight copper half-sun on a bar) is the st
 | Basis Universal transcoder (bundled with three.js) | Apache-2.0 |
 | fflate | MIT |
 | meshoptimizer (its simplifier, for the light bodies on the 3D match) | MIT |
+| Oswald, by Vernon Adams and Kalapi Gajjar (headings), through Fontsource | OFL-1.1 |
+| Figtree, by Erik Kennedy (text), through Fontsource | OFL-1.1 |
 | Vite | MIT |
 | Vitest | MIT |
 
