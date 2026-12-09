@@ -1,5 +1,6 @@
 /** Game over, and the Saves screen: the backup code (copy, backup file) and cloud backup. */
 import type { Career } from '../../../sim/career';
+import { ON_ITCH } from '../../onItch';
 import { esc } from '../../html';
 import type { UiState } from '../../career/state';
 import { SUPPORT_URL } from '../../career/report';
@@ -17,7 +18,7 @@ export function renderGameOver(career: Career | null): string {
       </div>
     </section>
     ${career ? renderHistory(career.history) : ''}
-    <a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">Support Longlight</a>
+    ${ON_ITCH ? '' : `<a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">Support Longlight</a>`}
   </main>`;
 }
 
@@ -72,6 +73,7 @@ export function renderSaveCode(ui: UiState, safety: SaveSafetyView, cloud: Cloud
       <p class="muted small">A backup file holds the same code. On a phone, choose Save to Files. Load it from the title screen with Load backup file.</p>
       <p class="muted small" data-last-backup>${safety.lastBackup ? `Last backup on this device: ${esc(safety.lastBackup)}.` : 'No backup of this career on this device yet.'}</p>
       <p class="muted small" data-storage-line${safety.storage ? '' : ' hidden'}>${esc(safety.storage)}</p>
+      ${ON_ITCH ? '<p class="muted small">This is the itch.io copy, so its career is kept apart from the one at seasonticket.longlight.games. To move a career across, copy this code on one and load it on the other.</p>' : ''}
     </section>
     <section class="card" data-cloud>${renderCloud(cloud)}</section>
     <p class="center"><button type="button" class="btn-secondary" data-action="back">${esc(back)}</button></p>

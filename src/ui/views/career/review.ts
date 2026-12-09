@@ -3,6 +3,7 @@
  * At its foot, a quiet Support Longlight link to the studio's tip page (1.3.1.0).
  */
 import { ledgerTotals, money, userBooks, userTeam, type Career, type SeasonHistoryEntry } from '../../../sim/career';
+import { ON_ITCH } from '../../onItch';
 import { renderPlayoffs } from '../bracket';
 import { renderSummary } from '../summary';
 import { renderTable } from '../table';
@@ -71,6 +72,6 @@ export function renderReview(career: Career): string {
       <div>${renderPlayoffs(season)}</div>
     </div>
     ${renderHistory(career.history)}
-    <a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">Support Longlight</a>
+    ${ON_ITCH ? '' : `<a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">Support Longlight</a>`}
   </main>`;
 }
