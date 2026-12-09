@@ -10,3 +10,4 @@ dist-demo/
 .env
 .env.*
 !.env.example
+itch/

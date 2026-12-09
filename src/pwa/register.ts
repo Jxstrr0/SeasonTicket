@@ -3,8 +3,11 @@
  * update is ready: a small banner with "Reload" (Stage 7.5). The new version only takes
  * over when the player taps it, so a match in progress is never cut off.
  */
+import { ON_ITCH } from '../ui/onItch';
+
 export function registerServiceWorker(): void {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  // The itch.io copy: itch swaps the files on every upload, so no offline copy there.
+  if (!import.meta.env.PROD || ON_ITCH || !('serviceWorker' in navigator)) return;
   // After the page has loaded, so the worker's downloads don't slow the first screen.
   const start = (): void => {
     navigator.serviceWorker

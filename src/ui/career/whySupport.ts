@@ -9,6 +9,7 @@
  * answer changes. Fixed strings only; nothing is stored.
  */
 import { esc } from '../html';
+import { ON_ITCH } from '../onItch';
 import { SUPPORT_URL } from './report';
 import { isSupporter } from './supporter';
 
@@ -23,6 +24,7 @@ const LINES: Record<WhyWhere, [string, string, string]> = {
 
 /** A why-support line as one link; `plain` is what a Supporter sees instead ('' for nothing). */
 export function whyHtml(where: WhyWhere, plain = ''): string {
+  if (ON_ITCH) return '';
   if (isSupporter()) return plain ? `<a class="support-link" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">${esc(plain)}</a>` : '';
   const [before, mid, after] = LINES[where];
   return `<a class="support-link why-line" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener"><span>${esc(before)}<u>${esc(mid)}</u>${esc(after)}</span></a>`;
