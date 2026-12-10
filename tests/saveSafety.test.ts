@@ -115,6 +115,34 @@ describe('save check (Stage 7.8)', () => {
     for (const [what, edit] of breaks) expect(() => decodeSave(edited(career, edit)), what).toThrow(SaveError);
   }, 60_000);
 
+  it('refuses edits that crashed the hub or a tab after Continue (red-team round, 9 Dec 2026)', () => {
+    const career = newCareer();
+    const user = career.userTeamId;
+    while (career.phase === 'preseason') advanceCareer(career);
+    startUserMatch(career);
+    advanceCareer(career);
+    expect(career.lastUserMatch).not.toBeNull();
+    const breaks: [string, (c: any) => void][] = [
+      ['last match against no one', (c) => (c.lastUserMatch.homeId = 'nobody')],
+      ['a match in progress as words', (c) => (c.liveMatch = 'live')],
+      ['a null loan', (c) => c.loansIn.push(null)],
+      ['a null story event', (c) => c.story.events.push(null)],
+      ['a null story timer', (c) => c.story.timers.push(null)],
+      ['claims not a list', (c) => (c.story.claims = {})],
+      ['heat missing', (c) => delete c.story.heat],
+      ['a null news item', (c) => c.news.items.push(null)],
+      ['club replays missing', (c) => delete c.replays.club],
+      ['round replays missing', (c) => delete c.replays.round],
+      ['an unknown free agent', (c) => c.season.league.freeAgentIds.push('nobody')],
+      ['a bracket as words', (c) => (c.season.bracket = 'soon')],
+      ['a stand level past the top', (c) => (c.stadiums[user].stands.north.level = 99)],
+      ['a corner level of 1.5', (c) => (c.stadiums[user].corners.ne = 1.5)],
+      ['a mood as words', (c) => (c.story.goodwill = 'high')],
+    ];
+    for (const [what, edit] of breaks) expect(() => decodeSave(edited(career, edit)), what).toThrow(SaveError);
+    expect(careerProblem(decodeSave(encodeSave(career)))).toBeNull();
+  }, 60_000);
+
   it('still loads an edit that keeps the shape, such as more cash', () => {
     const career = newCareer();
     const code = edited(career, (c) => (c.books[career.userTeamId].cash = 99_000_000));
