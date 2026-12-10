@@ -16,6 +16,7 @@ import type { Career } from '../../sim/career/types';
 import { capacityWhenBuilt } from '../../sim/career/stadium';
 import { makeStamp, openPassport, passportSupported, saveStamp, type PassportStamp, type PassportStat } from './passportStamp';
 import { GAME_VERSION } from './report';
+import { ON_ITCH } from '../onItch';
 
 const KEY = 'seasonticket.passport';
 let last = '';
@@ -74,7 +75,8 @@ function storedStamp(): PassportStamp | null {
  * first save has kept a stamp (every save keeps one, so a career on this device always has it).
  */
 export function passportButtonHtml(): string {
-  if (!passportSupported() || !storedStamp()) return '';
+  // Not on itch: the zip has no bridge page, so no stamp could arrive (red-team round, 9 Dec 2026).
+  if (ON_ITCH || !passportSupported() || !storedStamp()) return '';
   return `<button type="button" class="btn-secondary" data-action="passport" style="border-color:#D97757">${TEXT.button}</button>
       <p class="muted small">${TEXT.note}</p>`;
 }
