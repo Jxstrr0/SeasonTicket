@@ -9,6 +9,7 @@
 import { C, type Career } from '../sim/career';
 import { CORNER_IDS, STAND_IDS, UPGRADE_IDS, type InboxKind } from '../sim/career/types';
 import { POSITIONS } from '../sim/types';
+import { MAX_CORNER_LEVEL, MAX_ROOF_LEVEL, MAX_STAND_LEVEL } from '../sim/career/stadium';
 import { crestProblem } from './crestCheck';
 
 const PHASES = new Set(['preseason', 'season', 'review', 'gameOver']);
@@ -33,6 +34,21 @@ function strings(v: unknown): v is string[] {
 }
 
 /** Counts the screens print as they are (goals, points, games): whole numbers only (1.3.0.1). */
+/** A list whose entries are all parts with names (no null, no number). */
+function objs(v: unknown): boolean {
+  return Array.isArray(v) && v.every(isObj);
+}
+
+/** A part whose every value is a real number (moods, rivalry heat). */
+function numRec(v: unknown): boolean {
+  return isObj(v) && Object.values(v).every(num);
+}
+
+/** A whole number from 0 to max (a stand, roof or corner level indexes a tuning table). */
+function level(v: unknown, max: number): boolean {
+  return whole(v) && (v as number) >= 0 && (v as number) <= max;
+}
+
 function whole(v: unknown): boolean {
   return Number.isInteger(v);
 }
@@ -85,6 +101,8 @@ function stadiumProblem(id: string, v: unknown): string | null {
   if (!isObj(v) || !isObj(v.stands) || !isObj(v.look)) return `stadium for ${id}`;
   const stands = v.stands;
   if (!STAND_IDS.every((side) => nums(stands[side], ['level', 'roof', 'boxRows']))) return `stands for ${id}`;
+  if (!STAND_IDS.every((side) => level((stands[side] as Obj).level, MAX_STAND_LEVEL) && level((stands[side] as Obj).roof, MAX_ROOF_LEVEL))) return `stand levels for ${id}`;
+  if (!isObj(v.corners) || !CORNER_IDS.every((k) => level((v.corners as Obj)[k], MAX_CORNER_LEVEL))) return `corner levels for ${id}`;
   if (!nums(v.corners, CORNER_IDS) || !nums(v.upgrades, UPGRADE_IDS) || !nums(v, ['demand', 'startDemand'])) return `stadium for ${id} has a bad number`;
   if (typeof v.look.seats !== 'string' || typeof v.look.mow !== 'string' || typeof v.look.roof !== 'string') return `stadium look for ${id}`;
   if (!Array.isArray(v.projects)) return `stadium projects for ${id}`;
@@ -105,11 +123,16 @@ export function careerProblem(career: Career): string | null {
   const crestBad = crestProblem(c.crest);
   if (crestBad) return crestBad;
   // The lists the story and the paper are read from on the first screens of a career.
-  for (const k of ['events', 'timers', 'decisions'] as const) if (!Array.isArray(c.story[k])) return `story ${k}`;
-  for (const k of ['items', 'posts', 'wire'] as const) if (!Array.isArray(c.news[k])) return `news ${k}`;
+  // Red-team round, 9 Dec 2026: a null entry in one of these, or a missing heat or claims, crashed the hub after Continue.
+  for (const k of ['events', 'timers', 'decisions', 'claims'] as const) if (!objs(c.story[k])) return `story ${k}`;
+  if (!numRec(c.story.heat) || !numRec(c.story.mood) || !num(c.story.goodwill)) return 'story moods';
+  for (const k of ['items', 'posts', 'wire'] as const) if (!objs(c.news[k])) return `news ${k}`;
+  if (!isObj(c.replays.club) || !isObj(c.replays.round)) return 'replays';
+  if (c.liveMatch !== null && c.liveMatch !== undefined && !isObj(c.liveMatch)) return 'match in progress';
   const pick = c.userSelection;
   if (pick !== null && pick !== undefined && (!isObj(pick) || !isObj(pick.tactics) || !isObj(pick.lineup) || !strings(pick.lineup.starters) || !strings(pick.lineup.bench))) return 'your line-up';
-  for (const k of ['loansIn', 'incomingBids', 'sponsorOffers', 'staffPool', 'inbox', 'history'] as const) if (!Array.isArray(c[k])) return k;
+  for (const k of ['loansIn', 'incomingBids', 'sponsorOffers', 'inbox', 'history'] as const) if (!objs(c[k])) return k;
+  if (!strings(c.staffPool)) return 'staffPool';
   for (const m of c.inbox as unknown[]) {
     if (!isObj(m) || typeof m.id !== 'string' || typeof m.title !== 'string' || typeof m.body !== 'string' || !nums(m, ['weekIndex', 'season'])) return 'inbox message';
     if (!Object.hasOwn(INBOX_KINDS, m.kind as string)) return 'inbox message kind';
@@ -145,6 +168,11 @@ export function careerProblem(career: Career): string | null {
     if (groundBad) return groundBad;
   }
   if (!teamIds.has(c.userTeamId)) return 'your club is missing';
+  const last = c.lastUserMatch;
+  if (isObj(last) && (!teamIds.has(last.homeId as string) || !teamIds.has(last.awayId as string))) return 'last match clubs';
+  for (const pid of league.freeAgentIds as string[]) if (!isObj(players[pid])) return `free agent ${pid}`;
+  const b = season.bracket;
+  if (b !== null && b !== undefined && (!isObj(b) || !strings(b.seeds) || !objs(b.quarterFinals) || !objs(b.semiFinals) || !(b.final === null || isObj(b.final)) || !(b.championId === null || typeof b.championId === 'string'))) return 'play-off bracket';
   for (const row of season.standings as unknown[]) {
     if (!isObj(row) || !teamIds.has(row.teamId as string) || !wholes(row, TABLE_NUMBERS) || !strings(row.form)) return 'league table';
   }

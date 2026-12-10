@@ -74,6 +74,15 @@ function clock(ms: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** The seed from the address; a broken escape like "%" falls back to a random seed instead of stopping on the loading screen. */
+function hashSeed(raw: string): string {
+  try {
+    return decodeURIComponent(raw).slice(0, 40);
+  } catch {
+    return randomSeed();
+  }
+}
+
 export class EngineLab {
   private readonly league: League;
   private readonly leagueSeed: string;
@@ -109,7 +118,7 @@ export class EngineLab {
 
   constructor(private readonly root: HTMLElement) {
     const fromHash = location.hash.split('/')[1];
-    this.leagueSeed = fromHash && fromHash.trim() ? decodeURIComponent(fromHash).slice(0, 40) : randomSeed();
+    this.leagueSeed = fromHash && fromHash.trim() ? hashSeed(fromHash) : randomSeed();
     this.league = createLeague(parseSeed(this.leagueSeed));
     this.homeId = this.league.teams[0].id;
     this.awayId = this.league.teams[1].id;

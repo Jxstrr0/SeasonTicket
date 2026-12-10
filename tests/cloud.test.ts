@@ -14,6 +14,9 @@ describe('cloud backup', () => {
     expect(cleanCloudCode('k7qf-2mxp 9wcd-ht4r')).toBe('K7QF2MXP9WCDHT4R');
     expect(cleanCloudCode('K7QF2MXP9WCDHT4')).toBeNull();
     expect(cleanCloudCode('K7QF2MXP9WCDHT4O')).toBeNull();
+    // An object with a bent toString used to throw and stop the game at launch (red-team round, 9 Dec 2026).
+    expect(cleanCloudCode({ toString: 1 })).toBeNull();
+    expect(readCloudState(JSON.stringify({ on: true, code: { toString: 1 } })).code).toBeNull();
   });
 
   it('reads its per-device settings safely: anything odd is off', () => {

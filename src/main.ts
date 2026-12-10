@@ -16,15 +16,20 @@ function start(): void {
   // #sandbox keeps the Stage 1 season simulator for testing the engine.
   // #engine-lab (optionally #engine-lab/<seed>) opens the 2D spatial engine viewer. Both load on demand.
   if (location.hash === '#sandbox') {
-    void import('./ui/app').then((m) => {
-      new m.App(root);
-      bootDone();
-    }, bootFailed);
+    void import('./ui/app')
+      .then((m) => {
+        new m.App(root);
+        bootDone();
+      })
+      .catch(bootFailed);
   } else if (location.hash.startsWith('#engine-lab')) {
-    void import('./ui/lab/engineLab').then((lab) => {
-      new lab.EngineLab(root);
-      bootDone();
-    }, bootFailed);
+    // .catch, not a second .then argument: a throw while the lab starts must reach bootFailed too.
+    void import('./ui/lab/engineLab')
+      .then((lab) => {
+        new lab.EngineLab(root);
+        bootDone();
+      })
+      .catch(bootFailed);
   } else {
     bootCareer(root);
     bootDone();
