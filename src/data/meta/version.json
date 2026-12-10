@@ -1,7 +1,14 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.13.1.2",
+  "version": "1.13.1.3",
   "notes": [
+    {
+      "version": "1.13.1.3",
+      "date": "2026-12-10",
+      "lines": [
+        "The itch.io copy no longer shows Add to Longlight Passport, which could not reach the Passport from there."
+      ]
+    },
     {
       "version": "1.13.1.2",
       "date": "2026-12-10",
