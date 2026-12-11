@@ -1,7 +1,14 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.13.1.3",
+  "version": "1.13.2.0",
   "notes": [
+    {
+      "version": "1.13.2.0",
+      "date": "2026-12-11",
+      "lines": [
+        "A first-time tip closes once you play the week, so it no longer sits over next week's Needs you card, and on a phone held sideways tips take up less of the screen."
+      ]
+    },
     {
       "version": "1.13.1.3",
       "date": "2026-12-10",
