@@ -9,6 +9,8 @@ import type { UiState } from '../../career/state';
 import { QUALITY_OPTIONS } from '../../../render/quality';
 import { GAME_VERSION } from '../../career/report';
 import { whyHtml } from '../../career/whySupport';
+import { ON_ITCH } from '../../onItch';
+import { analyticsPref } from '../../career/analytics';
 
 const SLIDERS = [
   { bus: 'crowd', label: 'Crowd', hint: 'the match crowd, the weather and the office' },
@@ -44,6 +46,21 @@ export function renderTips(ui: UiState): string {
     <label class="check"><input type="checkbox" data-change="tips-on"${ui.tipsOn ? ' checked' : ''}> Show first-time tips</label>
     <div class="menu-row"><button type="button" class="btn-secondary" data-action="tips-reset">Show tips again</button></div>
     <p class="muted small">A short tip the first time you open each screen. Show tips again brings back the ones you've seen.</p>`;
+}
+
+/**
+ * Play counts (in Help and about, as in Prairie Engine Works): the anonymous PostHog notes in
+ * `src/ui/career/analytics.ts`. On by default; hidden on the itch.io copy, which sends none.
+ */
+export function renderPlayCounts(): string {
+  if (ON_ITCH) return '';
+  const on = analyticsPref() !== 'off';
+  return `<div class="card-title">Play counts</div>
+    <div class="segmented" role="group" aria-label="Play counts">
+      <button type="button" class="${cls('seg', on && 'on')}" data-action="set-analytics" data-on="1" aria-pressed="${on}">On</button>
+      <button type="button" class="${cls('seg', !on && 'on')}" data-action="set-analytics" data-on="0" aria-pressed="${!on}">Off</button>
+    </div>
+    <p class="muted small">Counts which parts of the game get played, so the next update fixes the right thing. No cookies, nothing that says who you are, and never your save, your codes or anything you type. <a class="link" href="https://longlight.games/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
 }
 
 /**
@@ -110,7 +127,7 @@ export function renderSettings(ui: UiState, saves: SavesView): string {
       ${renderFold(ui, 'sound', 'Sound', soundSummary(ui), renderSound(ui))}
       ${renderFold(ui, 'display', 'Display', displaySummary(ui), renderDisplay(ui))}
       ${renderFold(ui, 'game', 'Game', `tips ${ui.tipsOn ? 'on' : 'off'}`, renderTips(ui) + '<p class="muted small">Match-day mode and story pace are in the menu inside a career.</p>')}
-      ${renderFold(ui, 'help', 'Help and about', "what's new, credits", `<div class="menu-row"><button type="button" class="btn-secondary" data-action="whats-new">What's new</button><button type="button" class="btn-secondary" data-action="credits">Credits</button></div><p class="muted small">These settings belong to this device, not to a career, and are kept in this browser.</p>`)}
+      ${renderFold(ui, 'help', 'Help and about', "what's new, credits", `<div class="menu-row"><button type="button" class="btn-secondary" data-action="whats-new">What's new</button><button type="button" class="btn-secondary" data-action="credits">Credits</button></div><p class="muted small">These settings belong to this device, not to a career, and are kept in this browser.</p>${renderPlayCounts()}`)}
     </div>
     ${renderMenuFoot()}
   </main>`;
