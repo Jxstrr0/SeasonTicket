@@ -16,7 +16,7 @@ function noteHtml(text: string): string {
 
 /** What the game sends, in the player's words. */
 export const SENDS_NOTHING =
-  'The game sends nothing about you or your play. The page counts visits with Cloudflare Web Analytics, which uses no cookies and knows nothing about you or your career. If you are signed in on longlight.games, the game asks Longlight whether you are a Longlight Supporter, and hears back only yes or no. Your career is kept only in this browser, unless you switch on Cloud backup.';
+  'The game sends nothing that says who you are. Unless you switch Play counts off (Settings, Help and about), it sends short anonymous notes to PostHog about which parts get played, such as starting a career or playing a week, with no cookies, no id, and never your save, your codes or anything you type. The page counts visits with Cloudflare Web Analytics, which uses no cookies and knows nothing about you or your career. If you are signed in on longlight.games, the game asks Longlight whether you are a Longlight Supporter, and hears back only yes or no. Your career is kept only in this browser, unless you switch on Cloud backup.';
 
 export function renderCredits(): string {
   return `<main class="shell credits-screen">

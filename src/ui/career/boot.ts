@@ -9,6 +9,7 @@ import { installCrashGuard, showCrash, titleIsSafeMode } from './crash';
 import { registerServiceWorker } from '../../pwa/register';
 import { setTitleBackdrop } from './titleBackdrop';
 import { playSplash } from './splash';
+import { startAnalytics, track } from './analytics';
 
 type Pending = { action: string } | { code: string } | null;
 
@@ -29,6 +30,9 @@ export function bootCareer(root: HTMLElement): void {
   root.replaceChildren(layer);
   setTitleBackdrop(true);
   playSplash();
+  // Play counts (analytics.ts): the page view, then the title screen is up and playable.
+  startAnalytics();
+  track('game_ready', { load_s: Math.round(performance.now() / 100) / 10 });
 
   let pending: Pending = null;
   const busy = (el: Element | null) => {

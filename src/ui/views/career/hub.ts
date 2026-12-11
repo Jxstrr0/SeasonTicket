@@ -3,7 +3,7 @@ import { C, LADDER_NAMES, type StoryPace, matchLock, money, transferWindowOpen, 
 import { cls, each, esc } from '../../html';
 import { weekLabel } from '../../model';
 import { HUB_TABS, type HubTab, type UiState } from '../../career/state';
-import { type SavesView, displaySummary, renderDisplay, renderFold, renderMenuFoot, renderSavesCard, renderSound, renderTips, soundSummary } from './settings';
+import { type SavesView, displaySummary, renderDisplay, renderFold, renderMenuFoot, renderPlayCounts, renderSavesCard, renderSound, renderTips, soundSummary } from './settings';
 import { MATCH_MODES } from './newCareer';
 import { renderCrest } from './crest';
 import { renderHome } from './home';
@@ -118,7 +118,8 @@ function renderMenu(career: Career, ui: UiState, saves: SavesView): string {
       <button type="button" class="btn-secondary" data-action="whats-new">What's new</button>
       <button type="button" class="btn-secondary" data-action="credits">Credits</button>
     </div>
-    <p class="muted small">Sound, display and tips belong to this device, not the career, and are also on the title screen's Settings.</p>`;
+    <p class="muted small">Sound, display and tips belong to this device, not the career, and are also on the title screen's Settings.</p>
+    ${renderPlayCounts()}`;
   return `<div class="menu-sheet card" role="dialog" aria-label="Menu">
     <div class="menu-row menu-top">
       <button type="button" data-action="menu">Close</button>

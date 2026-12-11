@@ -19,6 +19,8 @@ const COUNTER_REPORT = 'https://cloudflareinsights.com';
 const CLOUD = 'https://saves.longlight.games/v1/seasonticket/';
 /** The Longlight Supporter check (src/ui/career/supporter.ts): a yes or a no, never an email. */
 const SUPPORTER = 'https://account.longlight.games/api/me';
+/** Play counts (src/ui/career/analytics.ts): anonymous PostHog notes, cookieless, only from seasonticket.longlight.games. */
+const PLAY_COUNTS = 'https://us.i.posthog.com';
 
 function sha256(text) {
   return `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
@@ -63,8 +65,8 @@ export function pagePolicy(html) {
     "font-src 'self'",
     "media-src 'self' blob:",
     // The game fetches only its own files, cloud backup its copy from the saves Worker, and the Supporter check a yes or a no
-    // from the account Worker; blob: and data: are the 3D loaders reading their own pieces.
-    `connect-src 'self' blob: data: ${COUNTER_REPORT} ${CLOUD} ${SUPPORTER}`,
+    // from the account Worker, and play counts their anonymous notes to PostHog; blob: and data: are the 3D loaders reading their own pieces.
+    `connect-src 'self' blob: data: ${COUNTER_REPORT} ${CLOUD} ${SUPPORTER} ${PLAY_COUNTS}`,
     // The match workers and the service worker are the game's own files; the texture decoder starts its workers from blob:.
     "worker-src 'self' blob:",
     "manifest-src 'self'",

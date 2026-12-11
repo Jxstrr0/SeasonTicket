@@ -112,6 +112,7 @@ import { STORAGE_KEY } from '../../game/save';
 import { officeVisitor } from './office';
 import { HUB_TABS, LIVE_SPEEDS, MARKET_PAGE, PITCH_SPEEDS, STADIUM_PICKS, initialUi, storeHighlights, storeLiveFull, storeLivePitch, storeMatch3d, storeShowFps, storeMix, storeRadio, type HubTab, type LeagueTab, type LivePanel, type MarketView, type NewCareerDraft, type Screen, type StadiumPick, type UiState, type WeekRun } from './state';
 import { checkSupporter, onSupporter } from './supporter';
+import { setAnalytics, track } from './analytics';
 import { safeColor } from '../html';
 
 type Result = { ok: boolean; message: string };
@@ -970,6 +971,7 @@ export class CareerApp {
         // Another tab may have played on while this one sat on the title: carry on from the newest save.
         if (this.behind()) this.loadStored();
         if (!this.career) return this.render();
+        track('game_started', { how: 'continue', first: false });
         this.goHome();
         if (!this.followPhase()) this.show('hub');
         return;
@@ -1062,6 +1064,10 @@ export class CareerApp {
       case 'settings':
         if (ui.screen !== 'settings') this.settingsFrom = INFO_SCREENS.includes(ui.screen) ? 'title' : ui.screen;
         return this.show('settings');
+      case 'set-analytics':
+        // Play counts (analytics.ts): a device setting, never part of the save.
+        setAnalytics(d.on === '1');
+        return this.render();
       case 'set-quality':
         // A device setting: works on the title screen too, with no career or 3D scene open.
         if (!isQualitySetting(d.quality)) return;
@@ -1706,6 +1712,8 @@ export class CareerApp {
   private startCareer(): void {
     const draft = this.ui.draft;
     if (!draft || !draft.teamId) return;
+    // For play counts: was there a career on this phone before this one?
+    const first = !this.career;
     const b = draft.branding;
     const seedText = draft.seed.trim() || randomSeed();
     let career: Career;
@@ -1737,6 +1745,7 @@ export class CareerApp {
     this.goHome();
     this.ui.title.error = null;
     this.ui.flash = { kind: 'ok', text: `Welcome to ${userTeam(career).name}. Pre-season starts now: the transfer window is open.` };
+    track('game_started', { how: 'new', first });
     this.backupCurrent();
     this.save();
     this.refreshSummary();
@@ -2003,11 +2012,15 @@ export class CareerApp {
     if (this.uiLayer.querySelector('.week-run')) this.showWeekProgress(run);
     else this.render();
     try {
-      return await this.weeks.playWeek(career, (done, total) => {
+      const phase = career.phase;
+      const results = await this.weeks.playWeek(career, (done, total) => {
         run.done = done;
         run.total = total;
         this.showWeekProgress(run);
       });
+      // Play counts: a week finished (pre-season or season), and whether Sim to end played it.
+      if (results) track('week_played', { phase, to_end: toEnd });
+      return results;
     } catch (err) {
       this.ui.flash = { kind: 'error', text: `The sim stopped: ${errorText(err)}` };
       return null;
