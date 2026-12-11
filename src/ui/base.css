@@ -1259,6 +1259,11 @@ body.office-mode .topbar { backdrop-filter: none; }
 .tip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 @keyframes tip-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .tip-card { animation: none; } }
+/* On a phone held sideways the card keeps to under half the height, so the cards beside it stay in view. */
+@media (max-height: 520px) {
+  .tip-card { max-height: 45dvh; padding: 8px 12px; }
+  .tip-card p { margin: 2px 0 8px; font-size: 0.85rem; line-height: 1.35; }
+}
 
 .menu-top { justify-content: space-between; margin: 0 0 8px; }
 

@@ -1991,6 +1991,13 @@ export class CareerApp {
     const career = this.career;
     if (!career || this.weeks.playing) return null;
     const run = { done: 0, total: 0, toEnd, label: careerWeekLabel(career) };
+    // Playing the week is moving on: a tip still showing counts as seen, so it
+    // never sits over next week's cards.
+    if (this.tipShown) {
+      markSeen(this.tips, this.tipShown);
+      storeTips(this.tips);
+      this.tipShown = null;
+    }
     this.ui.weekRun = run;
     // Week after week the card stays put (so "Stop" can be tapped) and only its text changes.
     if (this.uiLayer.querySelector('.week-run')) this.showWeekProgress(run);
