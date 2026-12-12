@@ -67,7 +67,39 @@ function soundButton(ui: UiState): string {
   return `<button type="button" class="${cls('btn-secondary', on && 'on')}" data-action="live-sound" aria-pressed="${on}" aria-label="Match sound">${on ? 'Sound on' : 'Sound off'}</button>`;
 }
 
+/**
+ * Rescue the match (src/game/daily.ts): what the day asks on top of the live screen, and its
+ * full-time card in place of "Continue" (no report or office: the daily's career is never kept).
+ */
+function renderDailyHead(ui: UiState): string {
+  const d = ui.daily;
+  if (!d) return '';
+  const ask = d.behind > 0 ? `You took over at the hour, ${d.from[0]}-${d.from[1]} down. Turn it round.` : `You took over at the hour, level at ${d.from[0]}-${d.from[1]}. Win it.`;
+  return `<section class="card daily-head" aria-label="Rescue the match">
+    <div class="daily-kicker">Rescue the match #${esc(d.n)}${d.counts ? '' : ' · practice'}</div>
+    <p>${esc(ask)}${d.counts ? ' Your first try today counts.' : ' Today\'s first try already counted.'}</p>
+  </section>`;
+}
+
+export function renderDailyEnd(ui: UiState, extra = ''): string {
+  const d = ui.daily;
+  if (!d || !d.done) return '';
+  const head = d.done.r === 'w' ? 'Rescued it.' : d.done.r === 'd' ? 'Saved a point.' : 'Could not turn it round.';
+  return `<section class="card notice daily-end" role="status">
+      <p><strong>${esc(head)}</strong> ${d.from[0]}-${d.from[1]} at the hour, ${d.done.s[0]}-${d.done.s[1]} at full time.</p>
+      <p class="muted small">${d.counts ? `Counted for today${d.line ? ` · ${esc(d.line)}` : ''}.` : 'Practice: today\'s first try already counted.'} A new match tomorrow.</p>
+      ${ui.flash ? `<p class="${cls('small', ui.flash.kind === 'error' ? 'error' : 'muted')}" role="status">${esc(ui.flash.text)}</p>` : ''}
+      <div class="button-row">
+        ${d.counts ? '<button type="button" data-action="daily-share">Share</button>' : ''}
+        <button type="button" class="btn-secondary" data-action="daily-again">Try it again</button>
+        <button type="button" class="btn-secondary" data-action="daily-leave">Back to the title</button>
+        ${extra}
+      </div>
+    </section>`;
+}
+
 function renderControls(career: Career, ui: UiState, state: MatchState): string {
+  if (state.finished && ui.daily) return renderDailyEnd(ui);
   if (state.finished) {
     return `<section class="card notice">
       <p><strong>Full time.</strong> Head back to the office for the report.</p>
@@ -97,7 +129,7 @@ function renderControls(career: Career, ui: UiState, state: MatchState): string 
     ${soundButton(ui)}
     ${coachToggle}
     ${confirmButton(ui, 'live-skip', 'end', 'Skip to the end')}
-    <button type="button" class="btn-secondary" data-action="live-leave">Office</button>
+    ${ui.daily ? confirmButton(ui, 'daily-leave', 'go', 'Leave') : '<button type="button" class="btn-secondary" data-action="live-leave">Office</button>'}
   </div>`;
 }
 
@@ -146,9 +178,14 @@ function renderLiveTactics(career: Career, ui: UiState, state: MatchState, S: Si
   </section>`;
 }
 
-function renderStats(state: MatchState): string {
+function renderStats(state: MatchState, daily = false): string {
   if (state.minute === 0) return '';
-  return `<section class="card"><div class="stats-strip">${each(statRows(state.home.stats, state.away.stats), renderStat)}</div></section>`;
+  if (!daily) return `<section class="card"><div class="stats-strip">${each(statRows(state.home.stats, state.away.stats), renderStat)}</div></section>`;
+  // Rescue the match: the engine counts from the hour, when the owner took over. Possession is a share of that time.
+  const h = state.home.stats, a = state.away.stats, t = h.possession + a.possession;
+  const home = t > 0 ? { ...h, possession: h.possession / t } : h;
+  const away = t > 0 ? { ...a, possession: a.possession / t } : a;
+  return `<section class="card"><h2 class="feed-title">Since you took over</h2><div class="stats-strip">${each(statRows(home, away), renderStat)}</div></section>`;
 }
 
 function renderEvents(career: Career, ui: UiState, state: MatchState): string {
@@ -190,7 +227,9 @@ function renderFull(career: Career, ui: UiState, state: MatchState, S: SideState
   const pause = live.pause && !state.finished
     ? `<div class="pause-banner lf-pause" role="status"><strong>${esc(live.pause)}</strong><span class="muted small">Make a change or play on.</span></div>`
     : '';
-  const buttons = state.finished
+  const buttons = state.finished && ui.daily
+    ? `<div class="lf-ft">${renderDailyEnd(ui, '<button type="button" class="btn-secondary" data-action="live-full">Exit full screen</button>')}</div>`
+    : state.finished
     ? `<section class="card notice lf-ft"><p><strong>Full time.</strong> Head back to the office for the report.</p>
         <div class="button-row"><button type="button" data-action="live-continue">Continue</button>
         <button type="button" class="btn-secondary" data-action="live-full">Exit full screen</button></div></section>`
@@ -231,12 +270,13 @@ export function renderLive(career: Career, ui: UiState): string {
       <div>
         ${panel === 'subs' ? renderSubs(career, ui, S) : ''}
         ${panel === 'tactics' ? renderLiveTactics(career, ui, state, S) : ''}
-        ${renderStats(state)}
+        ${renderStats(state, !!ui.daily)}
       </div>
       <div>${renderEvents(career, ui, state)}</div>
     </div>`;
   if (!ui.live.pitch) {
     return `<main class="shell live">
+    ${renderDailyHead(ui)}
     ${renderScoreboard(career, state)}
     ${rest}
   </main>`;
@@ -244,6 +284,7 @@ export function renderLive(career: Career, ui: UiState): string {
   // Landscape: the pitch fills the left, everything else scrolls on the right.
   return `<main class="shell live has-pitch">
     <div class="lp-col">
+      ${renderDailyHead(ui)}
       ${renderScoreboard(career, state)}
       <div data-slot="live-2d"></div>
     </div>

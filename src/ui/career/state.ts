@@ -364,6 +364,23 @@ export interface UiState {
   saveCode: string;
   /** The quiet "keep a backup" note on the hub (at most once per visit). */
   backupNudge: boolean;
+  /** Rescue the match (src/game/daily.ts): the day's match in play on the live screen, or null. */
+  daily: DailyView | null;
+}
+
+/** The daily match on the live screen. Its career is a throwaway one, never saved. */
+export interface DailyView {
+  key: string;
+  n: number;
+  /** The score at the hour, owner's side first, and how many goals behind. */
+  from: [number, number];
+  behind: number;
+  /** This try is the day's first, so its result counts; later tries are practice. */
+  counts: boolean;
+  /** The streak line shown at full time once the result is kept. */
+  line: string;
+  /** Set at full time. */
+  done: { r: 'w' | 'd' | 'l'; s: [number, number] } | null;
 }
 
 export interface WeekRun {
@@ -423,5 +440,6 @@ export function initialUi(): UiState {
     live: { running: false, speed: 350, panel: 'none', subOut: null, pause: null, showAll: false, pitch: loadLivePitch(), pitchSpeed: 8, full: loadLiveFull() },
     saveCode: '',
     backupNudge: false,
+    daily: null,
   };
 }

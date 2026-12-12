@@ -114,6 +114,8 @@ import { HUB_TABS, LIVE_SPEEDS, MARKET_PAGE, PITCH_SPEEDS, STADIUM_PICKS, initia
 import { checkSupporter, onSupporter } from './supporter';
 import { setAnalytics, track } from './analytics';
 import { safeColor } from '../html';
+import { MAX_TRIES, dailyKey, dailyNumber, resultOf, rescueTry, scoreFor, type Rescue } from '../../game/daily';
+import { dailyStreak, finishDay, loadDaily, resultWord, shareText, startDay } from './daily';
 
 type Result = { ok: boolean; message: string };
 
@@ -283,6 +285,8 @@ export class CareerApp {
   private savedSeen: string | null = null;
   private readonly weeks = new WeekPlayer(() => (this.runner ??= createMatchRunner(2)));
   private warmTimer: number | null = null;
+  /** Rescue the match is being set up (the day's fixtures tried a few at a time). */
+  private dailyBusy = false;
 
   constructor(private readonly root: HTMLElement) {
     this.atmosphere.onGoal = (side) => {
@@ -382,6 +386,8 @@ export class CareerApp {
    * steps back to the title, where Continue carries on from it.
    */
   private catchUp(): void {
+    // During Rescue the match the saved career isn't in memory; leaving it reads the newest save anyway.
+    if (this.ui.daily || this.dailyBusy) return;
     if (!this.behind() || this.weeks.playing || hasCrashed()) return;
     // Half way through setting up a new career: keep the form. Starting it puts the saved career aside first.
     if (this.ui.screen === 'new' && this.ui.draft) return this.loadStored();
@@ -427,6 +433,8 @@ export class CareerApp {
   }
 
   private save(): void {
+    // Rescue the match plays on a throwaway career: nothing of it is ever kept (src/game/daily.ts).
+    if (this.ui.daily) return;
     // Half way through a week the career is not in a state to keep; it saves once settled.
     if (!this.career || this.weeks.playing) return;
     // After a crash the career in memory may be half way through what broke: keep the last good save.
@@ -453,6 +461,7 @@ export class CareerApp {
   }
 
   private render(): void {
+    this.dailyCheck();
     this.ui.tipsOn = !this.tips.off;
     this.armBackupNudge();
     const html = this.view() + (this.ui.weekRun ? renderWeekRun(this.ui.weekRun) : '');
@@ -819,7 +828,7 @@ export class CareerApp {
     const { ui, career } = this;
     switch (ui.screen) {
       case 'title':
-        return renderCareerTitle(ui.title, this.savesView().places);
+        return renderCareerTitle(ui.title, this.savesView().places, this.dailyTitle());
       case 'new':
         return ui.draft ? renderNewCareer(ui.draft) : renderCareerTitle(ui.title, this.savesView().places);
       case 'saveCode':
@@ -967,6 +976,14 @@ export class CareerApp {
     const { ui } = this;
     // Screens without a career.
     switch (action) {
+      case 'daily-start':
+        return this.dailyStart();
+      case 'daily-leave':
+        return this.dailyLeave();
+      case 'daily-again':
+        return this.dailyAgain();
+      case 'daily-share':
+        return void this.dailyShare();
       case 'continue':
         // Another tab may have played on while this one sat on the title: carry on from the newest save.
         if (this.behind()) this.loadStored();
@@ -1448,6 +1465,7 @@ export class CareerApp {
         ui.live.panel = 'none';
         break;
       case 'live-leave':
+        if (ui.daily) return this.dailyLeave();
         this.livePause();
         ui.tab = 'home';
         this.save();
@@ -1480,6 +1498,7 @@ export class CareerApp {
         ui.live.showAll = !ui.live.showAll;
         return this.render();
       case 'live-continue':
+        if (ui.daily) return this.dailyLeave();
         void this.liveContinue();
         return;
       default:
@@ -2249,6 +2268,142 @@ export class CareerApp {
     this.ui.resultsWeek = null;
     this.save();
     if (!this.followPhase()) this.show('hub');
+  }
+
+  // -------------------------------------------------------------------------
+  // Rescue the match (src/game/daily.ts, ./daily.ts)
+  // -------------------------------------------------------------------------
+
+  /** The title's button: the day's number and what it holds for this phone. */
+  private dailyTitle(): { n: number; line: string; busy: boolean } | undefined {
+    const key = dailyKey();
+    const n = dailyNumber(key);
+    if (n < 1) return undefined;
+    if (this.dailyBusy) return { n, line: 'Setting up today\'s match…', busy: true };
+    const log = loadDaily();
+    const day = log.days[key];
+    const streak = dailyStreak(log, key);
+    const line = day?.r && day.s
+      ? `Done today: ${resultWord(day.r).toLowerCase()}, ${day.s[0]}-${day.s[1]}${streak > 1 ? ` · streak ${streak}` : ''}`
+      : day
+        ? 'Started today: replays are practice'
+        : `Take over at the hour, behind. Turn it round${streak > 0 ? ` · streak ${streak}` : ''}`;
+    return { n, line, busy: false };
+  }
+
+  /** Builds the day's match a fixture at a time (the screen draws between tries), then opens it on the live screen. */
+  private dailyStart(): void {
+    if (this.ui.daily || this.dailyBusy) return;
+    const key = dailyKey();
+    if (dailyNumber(key) < 1) {
+      this.ui.title.error = 'Rescue the match starts on 12 December 2026. Check the date on this phone.';
+      return this.render();
+    }
+    this.stopLoops();
+    // The career in play is kept as it is before the daily borrows the screen.
+    if (this.career) this.save();
+    this.dailyBusy = true;
+    this.show('title');
+    // A replay starts at the fixture that held the day's match (the search gives the same one on every phone).
+    let tryNo = loadDaily().days[key]?.t ?? 0;
+    const next = (): void => {
+      // Left the title while it set up (a new career, Settings): the daily steps aside.
+      if (this.ui.screen !== 'title' || this.ui.daily) {
+        this.dailyBusy = false;
+        return;
+      }
+      let found: Rescue | null = null;
+      try {
+        found = rescueTry(key, tryNo);
+      } catch (err) {
+        this.dailyBusy = false;
+        this.ui.title.error = `Today's match could not be set up: ${errorText(err)}`;
+        return this.render();
+      }
+      tryNo += 1;
+      if (!found && tryNo < MAX_TRIES) {
+        window.setTimeout(next, 0);
+        return;
+      }
+      this.dailyBusy = false;
+      if (!found) {
+        this.ui.title.error = 'Today\'s match could not be set up. Try again in a moment.';
+        return this.render();
+      }
+      this.dailyOpen(found);
+    };
+    // Let the title draw "Setting up today's match…" first.
+    window.setTimeout(next, 30);
+  }
+
+  private dailyOpen(r: Rescue): void {
+    const counts = startDay(r.key, r.tryNo);
+    this.career = r.career;
+    this.ui.daily = { key: r.key, n: r.n, from: r.from, behind: r.behind, counts, line: '', done: null };
+    this.ui.live = { ...this.ui.live, running: false, panel: 'none', subOut: null, pause: null, showAll: false };
+    this.ui.title.error = null;
+    this.ui.flash = null;
+    track('game_started', { how: 'daily', first: counts });
+    this.show('live');
+  }
+
+  /** At full time: the result, kept when this was the day's first try. */
+  private dailyCheck(): void {
+    const d = this.ui.daily;
+    const state = this.career?.liveMatch;
+    if (!d || d.done || !this.career || !state?.finished) return;
+    const s = scoreFor(state, this.career.userTeamId);
+    const r = resultOf(s);
+    d.done = { r, s };
+    if (d.counts) {
+      finishDay(d.key, s, d.from, r);
+      const streak = dailyStreak(loadDaily(), d.key);
+      d.line = `streak ${streak}`;
+    }
+  }
+
+  /**
+   * Back to the title and the career in play, read again from the save (the daily never touched it).
+   * Leaving the day's first try before full time lets the head coach see it out, and that counts.
+   */
+  private dailyLeave(again = false): void {
+    const d = this.ui.daily;
+    if (!d) return;
+    this.stopLoops();
+    const c = this.career;
+    // The title's button then says how it ended ("Done today: …").
+    if (d.counts && !d.done && c?.liveMatch && !c.liveMatch.finished) {
+      playToEnd(c);
+      this.dailyCheck();
+    }
+    const title = this.ui.title;
+    this.ui = { ...initialUi(), title: { ...title, confirm: null, saves: false } };
+    this.loadStored();
+    if (again) return this.dailyStart();
+    this.show('title');
+  }
+
+  /** The same day's match again, as practice. */
+  private dailyAgain(): void {
+    this.dailyLeave(true);
+  }
+
+  private async dailyShare(): Promise<void> {
+    const d = this.ui.daily;
+    if (!d) return;
+    const text = shareText(loadDaily(), d.key);
+    if (!text) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return;
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+    }
+    const ok = await copyText(text, null);
+    this.ui.flash = ok ? { kind: 'ok', text: 'Copied: paste it anywhere.' } : { kind: 'error', text: 'Could not copy it here.' };
+    this.render();
   }
 
   private setDial(key: string | undefined, value: number): void {
