@@ -21,7 +21,14 @@ const ICON = {
  * bring back the career put aside). `places` is the Settings Saves card's count, for the dot on Saves; the first
  * paint before the game loads (boot.ts) has none.
  */
-export function renderCareerTitle(title: TitleState, places?: number): string {
+/** Rescue the match on the title: the day's number and a line (src/ui/career/app.ts dailyTitle). */
+export interface DailyButton {
+  n: number;
+  line: string;
+  busy: boolean;
+}
+
+export function renderCareerTitle(title: TitleState, places?: number, daily?: DailyButton): string {
   const { saved, error, importText, backup, confirm, cloudText } = title;
   const savesOpen = !!title.saves || !!confirm;
   const head = `<header class="masthead">
@@ -54,6 +61,7 @@ export function renderCareerTitle(title: TitleState, places?: number): string {
     ${head}
     ${main}
     <div class="title-extras">
+      ${daily ? `<button type="button" class="btn-secondary daily-btn" data-action="daily-start"${daily.busy ? ' disabled aria-busy="true"' : ''}>Rescue the match #${esc(daily.n)}<span class="small">${esc(daily.line)}</span></button>` : ''}
       ${saved ? '<button type="button" class="btn-secondary" data-action="new-career">New career<span class="small">Yours is kept as a backup</span></button>' : ''}
       <button type="button" class="btn-secondary" data-action="whats-new">What's new</button>
       <button type="button" class="btn-secondary" data-action="credits">Credits</button>
