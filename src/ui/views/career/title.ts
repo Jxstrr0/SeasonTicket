@@ -14,6 +14,9 @@ const ICON = {
   help: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .8-1 1.5v.3"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/></svg>',
 };
 
+/** Made in Canada (Kelbo, 17 Dec 2026): the same maple leaf as longlight.games, drawn in the line's own colour. */
+const LEAF = '<svg class="ll-leaf" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m11.46 24 0.27-5.14a0.57 0.57 0 0 0-0.66-0.58l-5.12 0.9 0.69-1.91a0.39 0.39 0 0 0-0.12-0.43l-5.6-4.54 1.26-0.59a0.39 0.39 0 0 0 0.2-0.47l-1.11-3.41 3.23 0.68a0.39 0.39 0 0 0 0.43-0.23l0.63-1.47 2.52 2.7a0.39 0.39 0 0 0 0.66-0.34l-1.21-6.27 1.95 1.13a0.39 0.39 0 0 0 0.54-0.16l1.98-3.88 1.98 3.88a0.39 0.39 0 0 0 0.54 0.16l1.95-1.13-1.21 6.27a0.39 0.39 0 0 0 0.66 0.34l2.52-2.7 0.63 1.47a0.39 0.39 0 0 0 0.43 0.23l3.23-0.68-1.11 3.41a0.39 0.39 0 0 0 0.2 0.47l1.26 0.59-5.6 4.54a0.39 0.39 0 0 0-0.12 0.43l0.69 1.91-5.12-0.9a0.57 0.57 0 0 0-0.66 0.58l0.27 5.14z"/></svg>';
+
 /**
  * The title in the start screen layout every Longlight game shares (1.7.0.0, Kelbo, 8 December 2026; each game keeps
  * its own look): one big button (Continue, or Start a career), this game's own extras, then Saves, Settings and Help
@@ -76,7 +79,7 @@ export function renderCareerTitle(title: TitleState, places?: number, daily?: Da
     <footer class="title-foot">
       ${whyHtml('title')}
       ${supporterHtml('title')}
-      <p class="center muted small">A Longlight Interactive game · v${esc(GAME_VERSION)}</p>
+      <p class="center muted small">A Longlight Interactive game, made in Canada${LEAF} ·&nbsp;v${esc(GAME_VERSION)}</p>
       <p class="center small"><a class="link" href="#sandbox">League sandbox (watch a season, no club)</a> · <a class="link" href="#engine-lab">Engine lab</a></p>
     </footer>
   </main>`;
