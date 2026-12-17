@@ -1380,6 +1380,7 @@ button.title-main .small { font-weight: 600; opacity: 0.8; }
 .title-shared .sdot.warn { background: var(--warn); }
 .title-foot { margin-top: 14px; }
 .title-foot p { margin: 4px 0; }
+.title-foot .ll-leaf { width: 1.05em; height: 1.05em; fill: currentColor; vertical-align: -0.16em; margin-left: 0.3em; }
 .title-saves-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .title-saves-head h2 { margin: 0; }
 .title-saves .card + .card, .title-saves .card + .continue-card { margin-top: 12px; }
