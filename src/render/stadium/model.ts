@@ -21,6 +21,8 @@ import {
   MeshLambertMaterial,
   PlaneGeometry,
   Quaternion,
+  Sprite,
+  SpriteMaterial,
   Vector3,
   type BufferGeometry,
   type Material,
@@ -55,6 +57,7 @@ import {
 import {
   GRASS,
   adsTexture,
+  haloTexture,
   claddingTexture,
   glassTexture,
   hoardingTexture,
@@ -118,6 +121,7 @@ const DIAG = Math.SQRT1_2;
 export const GRASS_Y = 0.1;
 const CASTS = new Set(['seats', 'wall', 'ribbon', 'glass', 'concourse', 'underside', 'facade', 'grass', 'roof', 'fascia', 'steel', 'crane', 'scaffold', 'dark', 'shopWall', 'kiosk', 'canopy']);
 const BOXES = tuning.boxes;
+const HALO = tuning.view.halo;
 
 function hash(text: string): number {
   let h = 2166136261;
@@ -348,6 +352,9 @@ export function buildStadiumModel(tier: TierSettings, opts: StadiumModelOptions)
     shopGlass: lambert('#1c2836', { emissive: '#ffcf8a' }),
   };
   const shared = M as Record<string, Material>;
+  // The haze round the floodlights after dark (applyLook sets its strength).
+  const haloMap = haloTexture();
+  const haloMat = new SpriteMaterial({ map: haloMap, color: '#dfeaff', blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false });
 
   // Fans: instanced boxes whose own colour glows a little at night.
   const glowUniform = { value: 0 };
@@ -555,6 +562,11 @@ export function buildStadiumModel(tier: TierSettings, opts: StadiumModelOptions)
         for (let y = 6; y < h - 4; y += 6) steel.beam([x - 0.9, y, z], [x + 0.9, y, z], 0.12);
       }
       panel(get('lamp'), get('dark'), [x - sx * 0.6, h + hh / 2 - 1, z - sz * 0.6], [-x, -h * 0.9, -z], hw, hh, 0.8);
+      const halo = new Sprite(haloMat);
+      halo.position.set(x - sx * 3, h + hh / 2 - 1, z - sz * 3);
+      halo.scale.setScalar(hw * HALO.size);
+      halo.raycast = () => {}; // haze is not part of the ground: a tap goes through it
+      extras.group.add(halo);
     }
   }
 
@@ -923,6 +935,9 @@ export function buildStadiumModel(tier: TierSettings, opts: StadiumModelOptions)
     M.pitch.emissiveIntensity = lit * (0.25 + 0.18 * fl);
     M.adsPaint.emissiveIntensity = lit * (0.3 + 0.12 * fl);
     glowUniform.value = lit * (0.22 + 0.1 * fl);
+    // The lamps' haze only shows once it is dark.
+    haloMat.opacity = Math.max(0, lit - HALO.from) * HALO.strength;
+    haloMat.visible = haloMat.opacity > 0;
     M.wall.color.set(s.primary).multiplyScalar(0.7);
     const fresh = new Color('#d4d6da');
     M.facade.color.set('#9a968d').lerp(fresh, Math.max(0, Math.min(1, s.condition)));
@@ -1051,6 +1066,8 @@ export function buildStadiumModel(tier: TierSettings, opts: StadiumModelOptions)
       for (const m of Object.values(M)) m.dispose();
       crowdMat.dispose();
       highlight.dispose();
+      haloMat.dispose();
+      haloMap.dispose();
       bodyGeo.dispose();
       headGeo.dispose();
       for (const t of [ads, board, pitchTex, cladding, windows, hoarding, sign]) t?.dispose();

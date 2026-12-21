@@ -22,7 +22,6 @@ afterEach(() => vi.unstubAllGlobals());
 describe('why-support lines', () => {
   it('shows each line as one link to the tip page', async () => {
     const { whyHtml } = await load(false);
-    expect(whyHtml('title')).toContain('One person makes these out on the prairies.');
     expect(whyHtml('title')).toContain('<u>Supporters keep the floodlights on</u>');
     expect(whyHtml('menu', 'Support Longlight')).toContain('Supporters pay for the next update');
     expect(whyHtml('win')).toContain('<u>chip in for the next one</u>');

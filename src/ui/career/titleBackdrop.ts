@@ -1,6 +1,6 @@
 /**
- * Behind the title screen (Stage 7.6): your stadium at dusk. Every device gets a still
- * picture in the Longlight colours straight away; with graphics on, a slow 3D turn around
+ * Behind the title screen (Stage 7.6): your stadium on a floodlit night. Every device gets a still
+ * picture in the game's colours straight away; with graphics on, a slow 3D turn around
  * the ground (your own once you have a career) fades in over it once it has loaded.
  *
  * Plain DOM, so the start-up script can draw the picture before the game has downloaded.
@@ -50,7 +50,7 @@ function ensureRoot(): HTMLDivElement {
 
 /**
  * Shows or hides the backdrop. `tier` null keeps the still picture only (graphics Off, or
- * the 3D failed); `ground` null draws a made-up ground in the studio colours.
+ * the 3D failed); `ground` null draws a made-up ground in the game's colours.
  */
 export function setTitleBackdrop(on: boolean, tier: QualityTier | null = null, ground: StadiumSnapshot | null = null): void {
   if (!on) {
