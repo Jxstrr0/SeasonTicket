@@ -1131,7 +1131,7 @@ body.office-mode .topbar { backdrop-filter: none; }
 .m3d-cams { display: flex; flex-wrap: nowrap; }
 .m3d-cams .seg, .m3d-shape { min-width: 44px; min-height: 44px; padding: 4px 8px; background: rgba(9, 16, 12, 0.72); font-size: 0.85rem; }
 .m3d-shape { border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
-.m3d-cams .seg.on, .m3d-shape.on { background: var(--accent); }
+.m3d-cams .seg.on, .m3d-shape.on { background: var(--accent); color: #0f2418; }
 .m3d-replay { right: 6px; top: 6px; gap: 8px; }
 .m3d-fps { position: absolute; left: 8px; top: 34px; padding: 1px 7px; border-radius: 6px; background: rgba(9, 16, 12, 0.7); font-size: 0.75rem; font-variant-numeric: tabular-nums; pointer-events: none; }
 .m3d-fps[hidden], .match3d:not(.on) .m3d-fps { display: none; }

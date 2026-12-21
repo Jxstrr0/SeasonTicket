@@ -1,7 +1,12 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.18.0.0",
+  "version": "1.18.0.1",
   "notes": [
+    {
+      "version": "1.18.0.1",
+      "date": "2026-12-21",
+      "lines": ["The Shape button on the 3D match is easy to read when it is on."]
+    },
     {
       "version": "1.18.0.0",
       "date": "2026-12-21",
