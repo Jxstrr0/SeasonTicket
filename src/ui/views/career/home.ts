@@ -157,7 +157,7 @@ function renderHeadline(career: Career): string {
   const page = frontPage(career);
   if (!page) return '';
   const lead = page.items[0];
-  return `<section class="card">
+  return `<section class="card paper-card">
     <div class="card-title">${esc(paperName())} · ${esc(page.label)}</div>
     <p><strong>${esc(lead.headline)}</strong></p>
     <div class="row-actions"><button type="button" class="btn-secondary" data-action="tab" data-tab="news">Read the paper</button></div>

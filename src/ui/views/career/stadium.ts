@@ -288,7 +288,7 @@ function standSvg(career: Career, stadium: Stadium, id: StandId, picked: boolean
   const outline = picked ? rect(r, 'fill="none" stroke="var(--accent)" stroke-width="1.2"') : '';
   return `<g data-action="stadium-pick" data-part="${id}" class="${cls('st-part', picked && 'on')}" role="button" aria-label="${esc(standName(id))}: ${esc(standLevelName(s.level))}">
     ${rect(standHit(id), 'fill="transparent"')}
-    ${body}${rowLines(r, s.level)}${initials}${boxBand(r, s.boxRows)}${roofSvg(r, s.roof)}${worksSvg(r, projectState(stadium, id))}
+    ${body}${s.level > 0 ? rect(r, 'fill="url(#st-shade)"') : ''}${rowLines(r, s.level)}${initials}${boxBand(r, s.boxRows)}${roofSvg(r, s.roof)}${worksSvg(r, projectState(stadium, id))}
     ${label}${outline}
   </g>`;
 }
@@ -343,6 +343,7 @@ function planSvg(career: Career, stadium: Stadium, pick: StadiumPick): string {
       ${mowPattern(stadium.look)}
       <pattern id="st-mixed-v" width="12" height="12" patternUnits="userSpaceOnUse" x="${px0}"><rect width="12" height="12" fill="var(--seat-a)"/><rect width="4" height="12" fill="var(--seat-b)"/></pattern>
       <pattern id="st-mixed-h" width="12" height="12" patternUnits="userSpaceOnUse" y="${py0}"><rect width="12" height="12" fill="var(--seat-a)"/><rect width="12" height="4" fill="var(--seat-b)"/></pattern>
+      <linearGradient id="st-shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c130f" stop-opacity="0.16"/><stop offset="1" stop-color="#0c130f" stop-opacity="0.4"/></linearGradient>
       <pattern id="st-works" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="#f2a33a" fill-opacity="0.75"/></pattern>
       <radialGradient id="st-glow"><stop offset="0" stop-color="#fff6d0" stop-opacity="0.9"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></radialGradient>
     </defs>

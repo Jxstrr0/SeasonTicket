@@ -1,5 +1,5 @@
 /** News: the weekly paper (with back issues) and the fans' social feed. */
-import { newsEditions, paperName, socialFeed, type Career, type NewsItem, type SocialPost } from '../../../sim/career';
+import { newsEditions, paperName, socialFeed, userTeam, type Career, type NewsItem, type SocialPost } from '../../../sim/career';
 import { cls, each, esc } from '../../html';
 import type { UiState } from '../../career/state';
 
@@ -15,19 +15,29 @@ function renderStory(it: NewsItem, lead: boolean): string {
   </article>`;
 }
 
+const mast = (edition: string): string => `<header class="paper-mast">
+      <div class="paper-name">${esc(paperName())}</div>
+      <div class="paper-edition small">${esc(edition)}</div>
+    </header>`;
+
 function renderPaper(career: Career, ui: UiState): string {
   const editions = newsEditions(career);
-  if (!editions.length) return '<p class="muted">The first edition comes out at the end of this week.</p>';
+  if (!editions.length) {
+    return `<div class="paper">
+    ${mast('Pre-season')}
+    <article class="story lead">
+      <h3 class="story-head">New owner at ${esc(userTeam(career).name)}</h3>
+      <p class="story-body">Our first full edition is out at the end of this week.</p>
+    </article>
+  </div>`;
+  }
   const at = Math.max(0, editions.findIndex((e) => e.weekIndex === ui.newsEdition));
   const e = editions[at];
   const [lead, ...rest] = e.items;
   const older = editions[at + 1];
   const newer = at > 0 ? editions[at - 1] : null;
   return `<div class="paper">
-    <header class="paper-mast">
-      <div class="paper-name">${esc(paperName())}</div>
-      <div class="paper-edition small">${esc(e.label)}${at === 0 ? ' · latest' : ''}</div>
-    </header>
+    ${mast(e.label + (at === 0 ? ' · latest' : ''))}
     ${renderStory(lead, true)}
     ${rest.length ? `<div class="story-grid">${each(rest, (it) => renderStory(it, false))}</div>` : ''}
     <div class="row-actions paper-nav">

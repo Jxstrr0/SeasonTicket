@@ -6,7 +6,7 @@ import { teamById } from '../sim/league';
 import type { League, MatchEvent, ScheduledMatch, Team, Weather } from '../sim/types';
 import { esc, num, safeColor } from './html';
 
-/** A thin two-tone stripe in the club's colours. */
+/** A little shirt in the club's colours. */
 export function kit(team: Team): string {
   const c1 = safeColor(team.colors.primary);
   const c2 = safeColor(team.colors.secondary);

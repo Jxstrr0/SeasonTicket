@@ -22,7 +22,7 @@
     },
     "new-brand": {
       "title": "Make it yours",
-      "text": "Name, city, colours and crest are all yours to change. They show on the kits, the stadium and the office. The homegrown rule can only be chosen now."
+      "text": "Change the name, city, colours and crest. The kits and the ground follow. The homegrown rule can only be chosen now."
     },
     "welcome": {
       "title": "Welcome, owner",
@@ -30,15 +30,15 @@
     },
     "office": {
       "title": "Your office",
-      "text": "Swipe to look around. Each labelled object opens a screen: Finances, News, Stadium, Tactics and more. The phone shows offers when there are any. Visitors come through the door, and the tabs along the top still work."
+      "text": "Swipe to look around. Tap a labelled object to open its screen. Visitors come through the door, and the tabs along the top still work."
     },
     "visitor": {
       "title": "Someone wants a word",
-      "text": "People bring you decisions: a player, a sponsor, the council, the fans. Each choice has a cost and a payoff. If you'd rather not, let the staff handle it, or leave it and they will when time runs out."
+      "text": "Every choice costs something and gets you something. You can let the staff handle it, and they will anyway if time runs out."
     },
     "press": {
       "title": "Press conference",
-      "text": "Big matches and big results bring the press. Calm answers keep things steady, bold ones fire up the fans and squad but are remembered if you're wrong, and deflecting gives nothing away."
+      "text": "Big matches and big results bring the press. Bold answers fire up the fans and the squad, but people remember them if you turn out wrong. Calm ones are safe."
     },
     "squad": {
       "title": "Your squad",
@@ -70,7 +70,7 @@
     },
     "news": {
       "title": "The paper and the fans",
-      "text": "The Valmere Courier prints every week, and the fan feed shows what supporters think. Neither changes results, but they tell you how the club is seen."
+      "text": "The Valmere Courier prints every week, and the fan feed shows what supporters think. Neither changes a result."
     },
     "league": {
       "title": "The league",

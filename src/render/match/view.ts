@@ -185,7 +185,10 @@ export function createMatchView(container: HTMLElement, opts: MatchViewOptions):
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.6;
   }
-  scene.add(sky, sun, sun.target);
+  // The towers on the camera's side: a low, shadowless light that picks the players out at a night match.
+  const towers = new DirectionalLight(tuning.lights.keyColour, 0);
+  towers.position.set(tuning.lights.towersFrom[0], tuning.lights.towersFrom[1], tuning.lights.towersFrom[2]);
+  scene.add(sky, sun, sun.target, towers);
 
   let dirty = true;
   const model = buildStadiumModel(tier, {
@@ -365,6 +368,7 @@ export function createMatchView(container: HTMLElement, opts: MatchViewOptions):
       sky.intensity = L.sky + L.skyPerLevel * floodlights;
       sun.color.set(L.keyColour);
       sun.intensity = L.key + L.keyPerLevel * floodlights;
+      towers.intensity = L.towers;
     } else {
       // Rain, snow, wind and heat change the daylight; at night the floodlights win.
       if (weatherSky) scene.background = weatherSky;
@@ -373,6 +377,7 @@ export function createMatchView(container: HTMLElement, opts: MatchViewOptions):
       sky.intensity = look?.skyLight ?? 1.5;
       sun.color.set(look?.sunColour ?? '#fff1dc');
       sun.intensity = look?.sun ?? 2.4;
+      towers.intensity = 0;
     }
     renderer.shadowMap.needsUpdate = true;
     dirty = true;
@@ -527,6 +532,7 @@ export function createMatchView(container: HTMLElement, opts: MatchViewOptions):
       daySky.dispose();
       nightSky.dispose();
       sun.dispose();
+      towers.dispose();
       assets.dispose();
       renderer.dispose();
       // Hand the GPU context back now: a closed view's context otherwise lives on until the
