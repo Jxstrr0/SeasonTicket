@@ -106,19 +106,26 @@ button:active:not(:disabled) { transform: translateY(1px); }
 h1, h2, h3, .card-title, .masthead h1 { font-family: var(--display); font-weight: 600; letter-spacing: 0.01em; }
 .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
-/* Club colours: a thin two-tone stripe. The outline keeps dark kits visible on the dark theme. */
+/* Club colours: a little shirt, the body in the first colour and the sleeves in the second,
+   with a pale edge so dark kits show on the dark screen. */
 .kit {
   display: inline-block;
   flex: none;
-  width: 6px;
-  height: 1.25em;
+  width: 20px;
+  height: 18px;
   margin-right: 8px;
   vertical-align: middle;
-  border-radius: 2px;
-  background: linear-gradient(to bottom, var(--c1) 0 62%, var(--c2) 62% 100%);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  background: rgba(243, 240, 230, 0.5);
 }
-.kit-none { background: transparent; box-shadow: none; }
+.kit::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(to right, var(--c2) 0 25%, var(--c1) 25% 75%, var(--c2) 75% 100%);
+  transform: scale(0.88);
+}
+.kit, .kit::before { clip-path: polygon(30% 0, 40% 10%, 60% 10%, 70% 0, 100% 22%, 90% 50%, 76% 42%, 76% 100%, 24% 100%, 24% 42%, 10% 50%, 0 22%); }
+.kit-none, .kit-none::before { background: transparent; }
 .club-short { display: none; }
 @media (min-width: 600px) {
   .club-abbr { display: none; }
@@ -193,7 +200,11 @@ h1, h2, h3, .card-title, .masthead h1 { font-family: var(--display); font-weight
 .standings tr.playoff-line td { border-bottom: 2px dashed var(--accent); }
 .standings tr.leader td { background: rgba(237, 224, 188, 0.14); }
 .standings tr.leader .pts { color: var(--accent); }
-@media (max-width: 479px) { .standings .opt { display: none; } }
+@media (max-width: 479px) {
+  .standings .opt { display: none; }
+  .standings th, .standings td { padding-left: 4px; padding-right: 4px; }
+  .standings .kit { width: 16px; height: 15px; margin-right: 6px; }
+}
 .legend { margin: 8px 6px 4px; }
 .legend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; background: rgba(140, 199, 255, 0.35); border-bottom: 2px dashed var(--accent); }
 
@@ -632,7 +643,9 @@ label .field { color: var(--text); }
 .home-grid, .club-grid, .money-grid, .review-grid, .live-grid, .lineup-grid { display: grid; gap: 12px; align-items: start; }
 .home-grid > *, .club-grid > *, .money-grid > *, .review-grid > *, .live-grid > *, .lineup-grid > * { min-width: 0; margin-top: 0; }
 @media (min-width: 720px) {
-  .home-grid { grid-template-columns: 1fr 1fr; }
+  /* Two columns that each pack tight, so a short card never leaves a hole beside a tall one. */
+  .home-grid { display: block; columns: 2; column-gap: 12px; }
+  .home-grid > * { break-inside: avoid; margin-bottom: 12px; }
   .club-grid:not(.new-career .club-grid), .money-grid, .live-grid { grid-template-columns: 1fr 1fr; }
   .lineup-grid { grid-template-columns: minmax(280px, 5fr) 6fr; }
 }
@@ -1210,6 +1223,11 @@ body.office-mode .topbar { backdrop-filter: none; }
 .paper-mast { border-bottom: 3px double #1c1a16; padding-bottom: 6px; margin-bottom: 12px; text-align: center; }
 .paper-name { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 1.6rem; letter-spacing: 0.02em; }
 .paper-edition { color: #5a5345; text-transform: uppercase; letter-spacing: 0.08em; }
+/* The Home tab's headline is a cutting from the same paper. */
+.paper-card { background: #f3efe4; color: #1c1a16; }
+.paper-card .card-title, .paper-card strong { font-family: Georgia, "Times New Roman", serif; }
+.paper-card strong { font-size: 1.15rem; line-height: 1.25; }
+.paper-card .btn-secondary { color: #1c1a16; border-color: #8f8672; background: transparent; }
 .story { padding: 8px 0; }
 .story-head { font-family: Georgia, "Times New Roman", serif; margin: 0 0 4px; font-size: 1.05rem; line-height: 1.25; }
 .story.lead .story-head { font-size: 1.5rem; }
