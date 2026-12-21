@@ -378,16 +378,18 @@
     "crowdFallback": 0.6,
     "daySelfLit": 0.12,
     "nightSelfLit": 1,
+    "halo": { "_about": "The haze round each corner floodlight after dark: its size in lamp widths, the self-lit level it starts at and its strength.", "size": 5, "from": 0.4, "strength": 0.9 },
     "ambient": {
-      "_about": "The title screen's slow turn around the ground at dusk (Stage 7.6): degrees a second, the camera's elevation and zoom, the sky's top and horizon colours (a floodlit night: deep blue to a hazy blue-grey), and how brightly the stands' own lights glow.",
+      "_about": "The title screen's slow turn around the ground on a floodlit night (Stage 7.6, relit in 1.16): degrees a second, the camera's elevation and zoom, the sky's top and horizon colours, the light from the sky and from the floodlights, and how brightly the stands' own lights glow.",
       "driftDegPerSec": 2.2,
       "startAzimuth": 150,
-      "elevation": 11,
-      "zoom": 1.25,
-      "skyTop": "#0b1a26",
-      "skyHorizon": "#4f6a74",
-      "fog": "#3c5059",
-      "selfLit": 0.85,
+      "elevation": 27,
+      "zoom": 1,
+      "skyTop": "#050b12",
+      "skyHorizon": "#274252",
+      "fog": "#1d3340",
+      "light": { "sky": "#c4d8f2", "ground": "#1c2a22", "skyIntensity": 0.36, "beam": "#dbe8ff", "beamIntensity": 0.55 },
+      "selfLit": 1.6,
       "fps": 30
     }
   }

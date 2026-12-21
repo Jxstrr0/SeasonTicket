@@ -53,6 +53,7 @@ export function renderCredits(): string {
       <ul class="credits-list">
         ${each(CREDITS.libraries, (l) => `<li>${esc(l.name)} <span class="muted small">(${esc(l.licence)})</span></li>`)}
       </ul>
+      <p class="small"><a class="link" href="#engine-lab">Engine lab</a> shows the match engine at work. <a class="link" href="#sandbox">League sandbox</a> plays out a season with no club to run.</p>
       <p class="muted small">Assets prepared with ${esc(CREDITS.tools.map((t) => t.name).join(', '))}.</p>
     </section>
     <p class="center"><button type="button" class="btn-secondary" data-action="back">Back</button></p>

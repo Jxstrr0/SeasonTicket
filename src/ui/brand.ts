@@ -1,6 +1,7 @@
 /**
  * The studio's mark and colours (Stage 7.6): a copper half-sun resting on a bar, on
- * Longlight purple. The same shapes as the app icon (public/icons/icon.svg).
+ * Longlight purple. Studio pieces only; the game's own mark is the ticket in
+ * public/icons/icon.svg (1.16).
  */
 export const BRAND = {
   purple: '#6F45B8',

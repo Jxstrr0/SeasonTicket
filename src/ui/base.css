@@ -1341,12 +1341,12 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 #title-backdrop { position: fixed; inset: 0; z-index: 0; display: none; overflow: hidden; background: #0c130f; pointer-events: none; }
 #title-backdrop.on { display: block; }
 #title-backdrop .title-still { position: absolute; inset: 0; width: 100%; height: 100%; }
-#title-backdrop .title-3d { position: absolute; inset: -30% 0 0; opacity: 0; transition: opacity 1.2s ease; }
+#title-backdrop .title-3d { position: absolute; inset: -52% 0 0; opacity: 0; transition: opacity 1.2s ease; }
 #title-backdrop.live .title-3d { opacity: 1; }
 #title-backdrop .title-3d canvas { display: block; width: 100% !important; height: 100% !important; }
 #title-backdrop .title-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 18, 13, 0.1) 0%, rgba(10, 18, 13, 0.2) 45%, rgba(10, 18, 13, 0.7) 100%); }
 .has-title-backdrop body { background: #0c130f; }
-.has-title-backdrop .title-screen .masthead { min-height: 34vh; display: flex; flex-direction: column; justify-content: flex-end; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55); }
+.has-title-backdrop .title-screen .masthead { min-height: 43vh; display: flex; flex-direction: column; justify-content: flex-end; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55); }
 .title-screen .masthead { position: relative; }
 /* The start screen in the layout every Longlight game shares (1.7.0.0): one big button, the game's own extras,
    then Saves, Settings and Help in that order, then the studio foot.
@@ -1359,16 +1359,16 @@ button.title-main { display: flex; align-items: center; gap: 14px; width: 100%; 
   color: var(--on-accent);
   -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
   mask: radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat; }
-button.title-main::after { content: "ADMIT ONE"; content: "ADMIT ONE" / ""; flex: none; width: 46px; margin-left: auto; font: 600 0.62rem/1.15 var(--display); letter-spacing: 0.14em; text-align: center; opacity: 0.7; }
+button.title-main::after { content: "ADMIT ONE"; content: "ADMIT ONE" / ""; flex: none; width: 44px; margin: 0 -13px 0 auto; font: 600 0.62rem/1.15 var(--display); letter-spacing: 0.14em; text-indent: 0.14em; text-align: center; opacity: 0.7; }
 button.title-main .continue-info { display: flex; flex-direction: column; gap: 2px; }
 button.title-main b { font: 600 1.45rem/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
 button.title-main .small { font-weight: 600; opacity: 0.8; }
 .has-title-backdrop .title-screen button.title-main.continue-card { border: 0; }
-.title-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin-top: 10px; }
-.title-extras button { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; border-radius: 4px; background: rgba(10, 18, 13, 0.8); color: var(--text); border: 1px solid rgba(237, 224, 188, 0.28); border-top: 3px solid var(--pitch); font-family: var(--display); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+.title-extras { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.title-extras button { flex: 1 1 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; border-radius: 4px; background: rgba(10, 18, 13, 0.8); color: var(--text); border: 1px solid rgba(237, 224, 188, 0.28); border-top: 3px solid var(--pitch); font-family: var(--display); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
 .title-extras .small { font-family: var(--body); font-weight: 500; text-transform: none; letter-spacing: 0; opacity: 0.75; }
 /* Rescue the match (src/game/daily.ts): its title button spans the extras row, floodlight blue edge */
-.title-extras .daily-btn { grid-column: 1 / -1; border-left: 3px solid var(--accent-2); min-height: 56px; }
+.title-extras .daily-btn { flex-basis: 100%; border-left: 3px solid var(--accent-2); min-height: 56px; }
 .title-extras .daily-btn[disabled] { opacity: 0.8; }
 .daily-head { border-left: 3px solid var(--accent-2); padding-top: 8px; padding-bottom: 8px; }
 .daily-head p { margin: 2px 0 0; font-size: 0.9rem; }
@@ -1378,8 +1378,9 @@ button.title-main .small { font-weight: 600; opacity: 0.8; }
 .title-shared svg { width: 19px; height: 19px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .title-shared .sdot { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--win); }
 .title-shared .sdot.warn { background: var(--warn); }
-.title-foot { margin-top: 14px; }
-.title-foot p { margin: 4px 0; }
+.title-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 12px; margin-top: 8px; font-size: 0.8rem; color: var(--muted); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+.title-foot p { margin: 0; font-size: inherit; line-height: 1.4; white-space: nowrap; }
+.title-foot .why-line { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-size: inherit; color: var(--accent); }
 .title-foot .ll-leaf { width: 1.05em; height: 1.05em; fill: currentColor; vertical-align: -0.16em; margin-left: 0.3em; }
 .title-saves-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .title-saves-head h2 { margin: 0; }
@@ -1390,6 +1391,33 @@ button.title-main .small { font-weight: 600; opacity: 0.8; }
 .has-title-backdrop .title-screen .card { background: rgba(10, 18, 13, 0.78); border: 1px solid rgba(237, 224, 188, 0.35); }
 .has-title-backdrop .title-screen .continue-card { border-color: rgba(237, 224, 188, 0.7); }
 .has-title-backdrop .title-screen > p { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+/* Wide screens (1.16): the menu stands in a column on the left and the ground fills the rest, nothing on top of it. */
+@media (orientation: landscape) and (min-width: 600px) {
+  #title-backdrop .title-3d { inset: 0 0 0 min(40vw, 420px); }
+  #title-backdrop .title-still { left: 20vw; width: 80vw; }
+  #title-backdrop .title-shade { background: linear-gradient(90deg, #0c130f 0, rgba(12, 19, 15, 0.94) min(40vw, 420px), rgba(12, 19, 15, 0) min(66vw, 760px)); }
+  .has-title-backdrop .title-screen { display: flex; flex-direction: column; justify-content: center; min-height: 100dvh; max-width: none; width: min(54vw, 480px); margin: 0; padding-top: 8px; padding-bottom: 4px; padding-left: max(16px, 4vw, env(safe-area-inset-left)); }
+  .has-title-backdrop .title-screen .masthead { min-height: 0; margin-bottom: 10px; }
+  .has-title-backdrop .title-foot { flex-wrap: nowrap; justify-content: flex-start; white-space: nowrap; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 430px) {
+  .has-title-backdrop .title-screen .masthead h1 { font-size: 2rem; }
+  .has-title-backdrop .title-screen .masthead h1::after { height: 3px; margin-top: 5px; }
+  .has-title-backdrop .title-screen .tagline { margin: 5px 0 0; font-size: 0.9rem; }
+  .has-title-backdrop .title-screen .masthead { margin-bottom: 7px; }
+  button.title-main { min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
+  .title-extras { gap: 5px; margin-top: 7px; }
+  .title-extras button { padding: 4px 6px; font-size: 0.86rem; }
+  .title-extras .daily-btn { min-height: 48px; }
+  .title-shared { gap: 5px; margin-top: 5px; }
+  .title-shared button { min-height: 46px; }
+  .title-foot { margin-top: 0; font-size: 0.72rem; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 375px) {
+  .has-title-backdrop .title-screen .tagline { display: none; }
+  button.title-main { min-height: 52px; }
+  .title-shared button { min-height: 44px; }
+}
 .splash { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #6f45b8; color: #fff; animation: splash-in 0.5s ease both; }
 .splash.out { opacity: 0; transition: opacity 0.45s ease; pointer-events: none; }
 .splash-mark { width: min(32vw, 160px); animation: splash-rise 1.2s ease both; }

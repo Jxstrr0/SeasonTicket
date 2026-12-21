@@ -41,7 +41,7 @@ export interface StadiumViewOptions {
   onPick(part: StadiumPart): void;
   /** The browser dropped the WebGL context. */
   onLost?(): void;
-  /** The title screen: dusk light, no touch, a slow turn around the ground (Stage 7.6). */
+  /** The title screen: a floodlit night, no touch, a slow turn around the ground (Stage 7.6). */
   ambient?: boolean;
 }
 
@@ -217,17 +217,17 @@ export function createStadiumView(container: HTMLElement, opts: StadiumViewOptio
 
   const applyTime = (): void => {
     if (duskSky) {
-      // Dusk: a low copper sun under a purple sky, the stands' lights coming on.
+      // A floodlit night (1.16): cool white light falling into the bowl, the town dark round it.
       model.setLit(AMBIENT.selfLit);
       surroundings.setNight(true);
       scene.background = duskSky;
       (scene.fog as Fog).color.set(AMBIENT.fog);
-      sky.color.set('#b9a6e8');
-      sky.groundColor.set('#3a2a30');
-      sky.intensity = 0.9;
-      sun.color.set('#ffb07a');
-      sun.intensity = 1.6;
-      sun.position.set(-260, 70, -120);
+      sky.color.set(AMBIENT.light.sky);
+      sky.groundColor.set(AMBIENT.light.ground);
+      sky.intensity = AMBIENT.light.skyIntensity;
+      sun.color.set(AMBIENT.light.beam);
+      sun.intensity = AMBIENT.light.beamIntensity;
+      sun.position.set(70, 240, -110);
       dirty = true;
       return;
     }

@@ -1,6 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- The Longlight mark: a copper half-sun resting on a bar, on Longlight purple. -->
-  <rect width="512" height="512" fill="#6F45B8"/>
-  <path d="M146 292a110 110 0 0 1 220 0z" fill="#C2826A"/>
-  <rect x="126" y="304" width="260" height="26" rx="4" fill="#E1DED7"/>
+  <!-- Season Ticket's own mark (1.16): a cream ticket that is also a pitch. The torn-off line is the halfway line, on mown grass. -->
+  <rect width="512" height="512" fill="#1d5a3c"/>
+  <path d="M0 0h86v512H0zM171 0h85v512h-85zM341 0h86v512h-86z" fill="#174b32"/>
+  <g transform="rotate(-14 256 256)">
+    <path d="M94 156H230a26 26 0 0 0 52 0H418a14 14 0 0 1 14 14V342a14 14 0 0 1-14 14H282a26 26 0 0 0-52 0H94a14 14 0 0 1-14-14V170a14 14 0 0 1 14-14z" fill="#0a1a12" opacity=".45" transform="translate(6 14)"/>
+    <path d="M94 156H230a26 26 0 0 0 52 0H418a14 14 0 0 1 14 14V342a14 14 0 0 1-14 14H282a26 26 0 0 0-52 0H94a14 14 0 0 1-14-14V170a14 14 0 0 1 14-14z" fill="#f3e7c6"/>
+    <g fill="none" stroke="#1d5a3c" stroke-width="13">
+      <path d="M256 192V320" stroke-dasharray="17 10.75"/>
+      <circle cx="256" cy="256" r="46"/>
+      <path d="M80 206H132V306H80M432 206H380V306H432"/>
+    </g>
+    <circle cx="256" cy="256" r="12" fill="#1d5a3c"/>
+  </g>
 </svg>

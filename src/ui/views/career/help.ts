@@ -63,7 +63,10 @@ export function renderHelp(): string {
         ${each(s.items, (i) => `<details class="help-q"><summary>${esc(i.q)}</summary><p>${esc(i.a)}</p></details>`)}
       </section>`,
     )}
-    <p class="center"><button type="button" class="btn-secondary" data-action="back">Back</button></p>
+    <p class="center">
+      <button type="button" class="btn-secondary" data-action="contact">Report a problem</button>
+      <button type="button" class="btn-secondary" data-action="back">Back</button>
+    </p>
   </main>`;
 }
 

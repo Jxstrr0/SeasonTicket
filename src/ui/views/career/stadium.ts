@@ -346,7 +346,7 @@ function planSvg(career: Career, stadium: Stadium, pick: StadiumPick): string {
       <pattern id="st-works" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="#f2a33a" fill-opacity="0.75"/></pattern>
       <radialGradient id="st-glow"><stop offset="0" stop-color="#fff6d0" stop-opacity="0.9"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></radialGradient>
     </defs>
-    <rect width="${W}" height="${H}" rx="4" fill="#1c2230"/>
+    <rect width="${W}" height="${H}" rx="4" fill="#101a14"/>
     ${pitchSvg(career, stadium.look, pick === 'ground')}
     ${each(CORNER_IDS, (id) => cornerSvg(stadium, id, pick === 'corners'))}
     ${each(STAND_IDS, (id) => standSvg(career, stadium, id, pick === id))}

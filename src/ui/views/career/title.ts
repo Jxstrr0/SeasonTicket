@@ -20,7 +20,8 @@ const LEAF = '<svg class="ll-leaf" viewBox="0 0 24 24" aria-hidden="true" focusa
 /**
  * The title in the start screen layout every Longlight game shares (1.7.0.0, Kelbo, 8 December 2026; each game keeps
  * its own look): one big button (Continue, or Start a career), this game's own extras, then Saves, Settings and Help
- * in that order, then the studio foot. Saves opens the title's own saves page (load a code, a file or the cloud copy,
+ * in that order, then the studio foot. The foot is one line (1.16): reporting a problem is on Help, and the sign-in link,
+ * the league sandbox and the engine lab are on Credits. Saves opens the title's own saves page (load a code, a file or the cloud copy,
  * bring back the career put aside). `places` is the Settings Saves card's count, for the dot on Saves; the first
  * paint before the game loads (boot.ts) has none.
  */
@@ -56,7 +57,7 @@ export function renderCareerTitle(title: TitleState, places?: number, daily?: Da
         <span class="continue-info"><b>Continue</b><span class="small">${esc(saved.club)} · Season ${esc(saved.season)}</span></span>
       </button>`
     : `<button type="button" class="title-main" data-action="new-career">
-        <span class="continue-info"><b>Start a career</b><span class="small">Pick a club in the Kestrel League and keep it out of the red</span></span>
+        <span class="continue-info"><b>Start a career</b><span class="small">Pick a club and keep it out of the red</span></span>
       </button>`;
   const safe = places === undefined ? '' : places > 1 ? `safe in ${places} places` : 'only on this phone';
   const dot = saved && places !== undefined ? `<i class="sdot${places > 1 ? '' : ' warn'}" aria-hidden="true"></i>` : '';
@@ -65,10 +66,9 @@ export function renderCareerTitle(title: TitleState, places?: number, daily?: Da
     ${main}
     <div class="title-extras">
       ${daily ? `<button type="button" class="btn-secondary daily-btn" data-action="daily-start"${daily.busy ? ' disabled aria-busy="true"' : ''}>Rescue the match #${esc(daily.n)}<span class="small">${esc(daily.line)}</span></button>` : ''}
-      ${saved ? '<button type="button" class="btn-secondary" data-action="new-career">New career<span class="small">Yours is kept as a backup</span></button>' : ''}
+      ${saved ? '<button type="button" class="btn-secondary" data-action="new-career">New career</button>' : ''}
       <button type="button" class="btn-secondary" data-action="whats-new">What's new</button>
       <button type="button" class="btn-secondary" data-action="credits">Credits</button>
-      <button type="button" class="btn-secondary" data-action="contact">Report a problem</button>
     </div>
     <nav class="title-shared" aria-label="Saves, settings and help">
       <button type="button" data-action="title-saves"${saved && safe ? ` aria-label="Saves, ${safe}"` : ''}>${ICON.saves}Saves${dot}</button>
@@ -77,10 +77,8 @@ export function renderCareerTitle(title: TitleState, places?: number, daily?: Da
     </nav>
     ${backup ? `<p class="center muted small">${esc(backup.club)} is kept as a backup: bring it back from Saves.</p>` : ''}
     <footer class="title-foot">
-      ${whyHtml('title')}
-      ${supporterHtml('title')}
-      <p class="center muted small">A Longlight Interactive game, made in Canada${LEAF} ·&nbsp;v${esc(GAME_VERSION)}</p>
-      <p class="center small"><a class="link" href="#sandbox">League sandbox (watch a season, no club)</a> · <a class="link" href="#engine-lab">Engine lab</a></p>
+      <p class="small">A Longlight Interactive game, made in Canada${LEAF} ·&nbsp;v${esc(GAME_VERSION)}</p>
+      ${whyHtml('title') || supporterHtml('title')}
     </footer>
   </main>`;
 }

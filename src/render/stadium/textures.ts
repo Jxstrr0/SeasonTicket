@@ -5,7 +5,7 @@
  *
  * All canvases use the default flipY, so the bottom of a canvas is v = 0.
  */
-import { RepeatWrapping } from 'three';
+import { CanvasTexture, RepeatWrapping } from 'three';
 import { ScreenTexture } from '../office/screens';
 import { PITCH, seatsAlong } from './layout';
 import type { StadiumLookSnap, StadiumSnapshot } from './types';
@@ -570,4 +570,19 @@ export function scarfTexture(anisotropy: number): ScreenTexture {
   ctx.fillText('LONGLIGHT SUPPORTERS', w / 2, h / 2 + 2);
   s.done();
   return s;
+}
+
+/** A soft round glow, bright in the middle, for the haze round a floodlight. */
+export function haloTexture(): CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+  grad.addColorStop(0.18, 'rgba(255,255,255,0.35)');
+  grad.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  return new CanvasTexture(c);
 }
