@@ -64,7 +64,8 @@ export function onScreenOf(html: string): OnScreen {
 }
 
 function liveViewerTip(ui: UiState): TipId | null {
-  if (!ui.live.pitch) return null;
+  // Never over a match being played, and not in the match that had the guide.
+  if (!ui.live.pitch || ui.live.running || ui.live.guided) return null;
   return ui.match3d && ui.quality !== 'off' && !ui.match3dFailed ? 'live-3d' : 'live-pitch';
 }
 
@@ -85,6 +86,7 @@ export function tipCandidates(ui: UiState, hasCareer: boolean, on: OnScreen): Ti
     case 'hub':
       return ['welcome', ...cards, ui.inOffice ? 'office' : ui.tab === 'home' ? null : ui.tab].filter((t): t is TipId => t !== null);
     case 'live':
+      if (ui.live.guide) return [];
       return ['live', liveViewerTip(ui)].filter((t): t is TipId => t !== null);
     case 'deadline':
       return ['deadline'];

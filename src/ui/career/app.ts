@@ -61,7 +61,7 @@ import { CLUBS, MATCH_TUNING } from '../../sim/data';
 import { seedNumber } from '../../sim/league';
 import type { MatchResult, Position, StaffRole, Tactics } from '../../sim/types';
 import { STAFF_ROLES } from '../../sim/types';
-import { coachInCharge, isBreak, liveSubstitute, liveTactics, playToEnd, setCoachInCharge, stepLive, stepLiveView } from '../../game/matchday';
+import { coachInCharge, isBreak, liveSubstitute, liveTactics, playToEnd, setCoachInCharge, stepLive, stepLiveView, userSide } from '../../game/matchday';
 import { LiveHost } from './liveHost';
 import { Match3D, type PlayerCard, type ThreeChoice } from './match3d';
 import { ratingSoFar } from '../../sim/match/ratings';
@@ -93,6 +93,8 @@ import { buildReport, deviceSummary } from './report';
 import { checkStorage, deliverBackupFile, lastBackupText, loadLastBackup, needsBackupReminder, noteBackup, readBackupFile, requestPersist, storageLine, storageState } from './saveSafety';
 import { hasCrashed, setCrashOnTitle, setCrashWhere, showCrash, titleIsSafeMode } from './crash';
 import { copyText } from '../clipboard';
+import { goalBuzz } from './goalFeel';
+import { GUIDE_MS, GUIDE_TEXT_MS, guideStep, type GuideStep } from './liveGuide';
 import { loadTips, markSeen, nextTip, onScreenOf, storeTips, tipCandidates, tipsPaused, type TipId } from './tips';
 import { isQualitySetting, storeQuality, type QualityTier } from '../../render/quality';
 import type { HotspotId, OfficePick } from '../../render/office/types';
@@ -133,6 +135,11 @@ const BREAK_MS = atmosphereTuning.break.coachS * 1000;
 const POSITIONS: readonly Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 const DIAL_KEYS = ['mentality', 'pressing', 'defensiveLine', 'width', 'tempo', 'directness', 'timeWasting'] as const;
 const TAKER_KEYS = ['penalties', 'freeKicks', 'corners'] as const;
+
+/** Whether a tap landed inside `box`. */
+function inBox(box: DOMRect | null, e: MouseEvent): boolean {
+  return !!box && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+}
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -268,6 +275,9 @@ export class CareerApp {
   private lastStepAt = 0;
   /** When a tip card last closed: the rest of a double tap must not land on what was under it. */
   private tipClosedAt = -Infinity;
+  /** Where the tip that just closed was: only a tap there can be the tail of a double tap. */
+  private tipBox: DOMRect | null = null;
+  private guideTimer: number | null = null;
   /** First-time tips seen on this device, and the one showing now. */
   private tips = loadTips();
   private tipShown: TipId | null = null;
@@ -291,6 +301,13 @@ export class CareerApp {
   constructor(private readonly root: HTMLElement) {
     this.atmosphere.onGoal = (side) => {
       if (side === 0) this.match3d.celebrate();
+      const live = this.ui.screen === 'live' ? this.career?.liveMatch : null;
+      if (!this.career || !live) return;
+      const ours = (side === 0) === (userSide(this.career, live) === 'home');
+      this.ui.live.score = this.pitch.score;
+      this.render();
+      this.pitch.goal(side, ours);
+      if (!this.ui.mix.muted) goalBuzz(ours);
     };
     const officeLayer = document.createElement('div');
     officeLayer.id = 'office-layer';
@@ -462,6 +479,7 @@ export class CareerApp {
 
   private render(): void {
     this.dailyCheck();
+    this.syncGuide();
     this.ui.tipsOn = !this.tips.off;
     this.armBackupNudge();
     const html = this.view() + (this.ui.weekRun ? renderWeekRun(this.ui.weekRun) : '');
@@ -537,7 +555,60 @@ export class CareerApp {
     storeTips(this.tips);
     this.tipShown = null;
     this.tipClosedAt = performance.now();
+    this.tipBox = this.uiLayer.querySelector('.tip-card')?.getBoundingClientRect() ?? null;
     this.render();
+  }
+
+  /**
+   * The first-match guide (liveGuide.ts): starts on the first match the owner runs without the
+   * head coach, moves on as each step is done, and stops play once so a change can be made.
+   */
+  private syncGuide(): void {
+    const { career } = this;
+    const { live } = this.ui;
+    const state = this.ui.screen === 'live' ? career?.liveMatch : null;
+    if (!career || !state) {
+      // Off to the office half way: it starts over on the way back in.
+      this.setGuide(null);
+      live.guided = false;
+      live.score = null;
+      return;
+    }
+    const open = !state.finished && state.period !== 'shootout' && career.delegation.matchMode === 'full' && !coachInCharge(career);
+    if (!live.guide) {
+      if (open && !live.running && !this.tips.off && !this.tips.seen.includes('live')) {
+        live.guided = true;
+        this.setGuide('play');
+      }
+      return;
+    }
+    const next = guideStep(live.guide, { running: live.running, open });
+    if (next) this.setGuide(next);
+    else this.endGuide();
+  }
+
+  private setGuide(step: GuideStep | null): void {
+    const { live } = this.ui;
+    if (step === live.guide) return;
+    live.guide = step;
+    if (this.guideTimer !== null) window.clearTimeout(this.guideTimer);
+    this.guideTimer = null;
+    const ms = step ? GUIDE_MS[step] : undefined;
+    if (ms === undefined) return;
+    this.guideTimer = window.setTimeout(() => {
+      this.guideTimer = null;
+      if (step === 'watch') this.livePause();
+      else this.endGuide();
+      this.save();
+      this.render();
+    }, step === 'watch' && !live.pitch ? GUIDE_TEXT_MS : ms);
+  }
+
+  /** Done, skipped, or nothing left to change: not shown again on this device. */
+  private endGuide(): void {
+    this.setGuide(null);
+    markSeen(this.tips, 'live');
+    storeTips(this.tips);
   }
 
   /** The browser's own full screen goes with the full-screen match and nothing else. */
@@ -936,7 +1007,7 @@ export class CareerApp {
   // Input
   // -------------------------------------------------------------------------
 
-  private onClick(e: Event): void {
+  private onClick(e: MouseEvent): void {
     // Phones only let sound start inside a tap.
     audioHub.unlock();
     const target = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-action]') : null;
@@ -946,7 +1017,7 @@ export class CareerApp {
     const d = target.dataset;
     // While a week plays only "Stop" counts (it stops after this week).
     if (this.weeks.playing && action !== 'stop-sim') return;
-    if (performance.now() - this.tipClosedAt < CONFIRM_GAP_MS) return;
+    if (performance.now() - this.tipClosedAt < CONFIRM_GAP_MS && inBox(this.tipBox, e)) return;
     if (d.confirm === '1') {
       const key = `${action}:${d.id ?? ''}`;
       if (this.ui.pendingConfirm !== key) {
@@ -1457,6 +1528,9 @@ export class CareerApp {
         setCoachInCharge(career, !coachInCharge(career));
         ui.flash = { kind: 'ok', text: coachInCharge(career) ? 'The head coach is making the calls.' : 'You are back in charge.' };
         break;
+      case 'guide-skip':
+        this.endGuide();
+        return this.render();
       case 'live-skip':
         this.livePause();
         playToEnd(career);
@@ -2118,6 +2192,7 @@ export class CareerApp {
   private flashLive(r: Result): void {
     this.ui.flash = r.ok ? null : { kind: 'error', text: r.message };
     if (!r.ok) this.ui.live.pause = r.message;
+    else if (this.ui.live.guide === 'change') this.setGuide('again');
   }
 
   private livePlay(): void {

@@ -7,6 +7,7 @@ import type { Crest, MatchMode, StandId, TierId } from '../../sim/career';
 import type { Position, StaffRole } from '../../sim/types';
 import { loadQuality, type QualitySetting } from '../../render/quality';
 import audioTuning from '../../data/tuning/audio.json';
+import type { GuideStep } from './liveGuide';
 import type { Mix } from '../../render/audio/hub';
 
 export type Screen = 'title' | 'new' | 'hub' | 'live' | 'review' | 'gameOver' | 'saveCode' | 'replay' | 'deadline' | 'help' | 'contact' | 'whatsNew' | 'credits' | 'settings';
@@ -83,6 +84,12 @@ export interface LiveView {
   pitchSpeed: number;
   /** The pitch fills the screen, with the subs and tactics laid over it (Stage 5.4). */
   full: boolean;
+  /** Where the first-match guide stands (liveGuide.ts), or null when it is not showing. */
+  guide: GuideStep | null;
+  /** The guide ran in this match: the other match tips wait for the next one. */
+  guided: boolean;
+  /** The score as the pitch last showed a goal: the career's own catches up on the next match minute. */
+  score: readonly [number, number] | null;
 }
 
 export const PITCH_SPEEDS: readonly { x: number; label: string }[] = [
@@ -437,7 +444,7 @@ export function initialUi(): UiState {
     pendingConfirm: null,
     simming: false,
     weekRun: null,
-    live: { running: false, speed: 350, panel: 'none', subOut: null, pause: null, showAll: false, pitch: loadLivePitch(), pitchSpeed: 8, full: loadLiveFull() },
+    live: { running: false, guide: null, guided: false, score: null, speed: 350, panel: 'none', subOut: null, pause: null, showAll: false, pitch: loadLivePitch(), pitchSpeed: 8, full: loadLiveFull() },
     saveCode: '',
     backupNudge: false,
     daily: null,

@@ -1045,6 +1045,36 @@ body.office-mode .topbar { backdrop-filter: none; }
 .rp-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 86%; padding: 10px 16px; border-radius: 10px; background: rgba(9, 16, 12, 0.85); text-align: center; }
 .rp-banner { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); padding: 8px 16px; border-radius: 10px; background: rgba(9, 16, 12, 0.88); border: 2px solid var(--c, #fff); text-align: center; pointer-events: none; }
 .rp-banner strong { color: var(--accent); letter-spacing: 0.04em; }
+/* A goal in your own match (goalFeel.ts): yours slams in big in the side's colour, theirs drops in small. */
+.lp-wash { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; }
+.live-pitch .rp-banner { z-index: 3; width: max-content; max-width: 92%; }
+/* The 3D replay's label and Skip button sit at the top: the banner goes under them. */
+.live-pitch:has(.match3d.on .m3d-replay:not([hidden])) .rp-banner { top: auto; bottom: 8%; }
+.is-full .live-pitch:has(.match3d.on .m3d-replay:not([hidden])) .rp-banner { bottom: 24%; }
+.rp-banner.ours { padding: 10px 26px 12px; border-width: 3px; }
+.rp-banner.ours strong { display: block; font-family: var(--display); font-size: 2.2rem; line-height: 1.05; text-transform: uppercase; color: #fff; }
+.rp-banner.theirs { border-width: 1px; background: rgba(9, 16, 12, 0.8); }
+.rp-banner.theirs strong { color: var(--muted); }
+@keyframes goal-slam { 0% { opacity: 0; transform: translateX(-50%) scale(1.9) rotate(-3deg); } 60% { opacity: 1; transform: translateX(-50%) scale(0.96); } 100% { transform: translateX(-50%); } }
+@keyframes goal-drop { from { opacity: 0; transform: translate(-50%, -10px); } }
+.rp-banner.ours { animation: goal-slam 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+.rp-banner.theirs { animation: goal-drop 0.25s ease-out; }
+.rp-banner.landed { animation: none; }
+.is-full .rp-banner.ours strong { font-size: clamp(2.4rem, 7vw, 3.6rem); }
+/* The banner says it: the words under it would only show through. */
+.live-pitch:has(.rp-banner:not([hidden])) .ticker { visibility: hidden; }
+/* The first-match guide (liveGuide.ts): one line above the match buttons, and a ring on the button it waits for. */
+.live-guide { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 4; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 6px 6px 6px 12px; border-radius: 10px; border: 2px solid var(--accent); background: rgba(22, 32, 26, 0.97); }
+.live-guide p { flex: 1; min-width: 0; margin: 0; font-size: 0.92rem; line-height: 1.3; }
+.live-guide button { flex: none; min-height: 44px; min-width: 44px; padding: 4px 12px; }
+.live-guide + * { margin-top: 0; }
+.lf-top .live-guide { position: static; margin: 0; }
+/* The words on the pitch stay clear of an open drawer. */
+.drawer-open .ticker { left: calc((100vw - min(440px, 52vw)) / 2); max-width: calc(100vw - min(440px, 52vw) - 16px); }
+.live[data-guide="play"] .play-btn, .live[data-guide="again"] .guide-play,
+.live[data-guide="change"] [data-action="live-panel"]:not([aria-pressed="true"], [data-panel="none"]) { animation: guide-ring 1.4s ease-out infinite; outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes guide-ring { from { box-shadow: 0 0 0 2px rgba(237, 224, 188, 0.7); } to { box-shadow: 0 0 0 12px rgba(237, 224, 188, 0); } }
+@media (prefers-reduced-motion: reduce) { .rp-banner.ours, .rp-banner.theirs, .live[data-guide] button { animation: none !important; } }
 .lp-break { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); width: max-content; max-width: min(90%, 360px); padding: 8px 16px; border-radius: 10px; background: rgba(9, 16, 12, 0.88); border: 2px solid var(--accent); text-align: center; pointer-events: none; z-index: 3; }
 .lp-break > * { display: block; }
 .lp-break strong { color: var(--accent); letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.85rem; }
@@ -1124,7 +1154,7 @@ body.office-mode .topbar { backdrop-filter: none; }
   .lp-col .live-pitch { flex: 1 1 auto; min-height: 0; aspect-ratio: auto; }
   .lp-col .scoreboard .sb-meta { display: none; }
   .has-pitch .live-grid { grid-template-columns: 1fr; }
-  .has-pitch .live-controls .segmented { flex: 1 1 100%; }
+  .has-pitch .live-controls .segmented { flex: 1 1 200px; }
   .has-pitch .live-controls .seg { flex: 1 1 0; min-width: 0; padding: 8px 4px; }
 }
 /* Full screen (Stage 5.4): the pitch fills the screen, the buttons stand down the right, the subs and tactics open in a drawer. */
