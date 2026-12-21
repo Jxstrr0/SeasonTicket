@@ -12,8 +12,10 @@ import type { Player } from '../../../sim/types';
 import { coachInCharge, injuredOnPitch, userSide } from '../../../game/matchday';
 import { clubLabel, kit, team, weatherLabel } from '../../format';
 import { cls, each, esc } from '../../html';
+import { guideText } from '../../career/liveGuide';
 import { LIVE_SPEEDS, PITCH_SPEEDS, type UiState } from '../../career/state';
 import { renderEvent, renderStat, statRows, visibleEvents } from '../matchFeed';
+import { renderFlash } from './hub';
 import { renderFormationPicker, renderTacticsPanel } from './lineup';
 import { confirmButton, rivalPill } from './parts';
 
@@ -44,7 +46,14 @@ function energy(S: SideState, id: string): string {
   return `<span class="${cls('energy', `energy-${band}`)}" title="Energy">${e}%</span>`;
 }
 
-function renderScoreboard(career: Career, state: MatchState): string {
+/** The score to show: a goal just seen on the pitch counts at once, before the match minute is up. */
+function scoreText(ui: UiState, state: MatchState): string {
+  const seen = ui.live.score;
+  const [home, away] = seen && seen[0] + seen[1] > state.homeScore + state.awayScore ? seen : [state.homeScore, state.awayScore];
+  return `${home}-${away}`;
+}
+
+function renderScoreboard(career: Career, ui: UiState, state: MatchState): string {
   const league = career.season.league;
   const home = team(league, state.setup.homeId);
   const away = team(league, state.setup.awayId);
@@ -52,7 +61,7 @@ function renderScoreboard(career: Career, state: MatchState): string {
   return `<section class="card scoreboard">
     <div class="sb-side home">${kit(home)}<span class="sb-name">${clubLabel(home)}</span></div>
     <div class="sb-mid">
-      <div class="sb-score">${state.homeScore}-${state.awayScore}</div>
+      <div class="sb-score">${scoreText(ui, state)}</div>
       <div class="sb-clock">${esc(clock(state))}</div>
       ${pens}
     </div>
@@ -98,7 +107,32 @@ export function renderDailyEnd(ui: UiState, extra = ''): string {
     </section>`;
 }
 
-function renderControls(career: Career, ui: UiState, state: MatchState): string {
+/** The first-match guide's line, with Play beside it once the change is made (the button may be scrolled away). */
+function renderGuide(ui: UiState): string {
+  const { guide, panel } = ui.live;
+  if (!guide) return '';
+  return `<section class="live-guide" role="status" aria-label="First match">
+    <p>${esc(guideText(guide, panel, !!ui.daily))}</p>
+    ${guide === 'again' ? '<button type="button" class="guide-play" data-action="live-play">Play</button>' : ''}
+    <button type="button" class="btn-secondary" data-action="guide-skip" aria-label="Close the first-match guide">${guide === 'look' ? 'Got it' : 'Skip'}</button>
+  </section>`;
+}
+
+/** Lets base.css light up the button the guide is waiting for. */
+function guideMark(ui: UiState): string {
+  return ui.live.guide ? ` data-guide="${ui.live.guide}"` : '';
+}
+
+/** A message for this screen (the match stopped, a save that failed); a refused change is already in the pause banner. */
+function liveFlash(ui: UiState): string {
+  return ui.flash && ui.flash.text !== ui.live.pause ? renderFlash(ui) : '';
+}
+
+/**
+ * The match buttons. Play, then Subs and Tactics with the open panel under them (`changes`), so
+ * the thing you are here to do is on a phone's first screen; how the match is shown comes after.
+ */
+function renderControls(career: Career, ui: UiState, state: MatchState, changes: string): string {
   if (state.finished && ui.daily) return renderDailyEnd(ui);
   if (state.finished) {
     return `<section class="card notice">
@@ -118,10 +152,13 @@ function renderControls(career: Career, ui: UiState, state: MatchState): string 
   const speeds = live.pitch
     ? each(PITCH_SPEEDS, (s) => `<button type="button" class="${cls('seg', s.x === live.pitchSpeed && 'on')}" data-action="live-pitch-speed" data-x="${s.x}" aria-pressed="${s.x === live.pitchSpeed}">${esc(s.label)}</button>`)
     : each(LIVE_SPEEDS, (s) => `<button type="button" class="${cls('seg', s.ms === live.speed && 'on')}" data-action="live-speed" data-ms="${s.ms}" aria-pressed="${s.ms === live.speed}">${esc(s.label)}</button>`);
-  return `${pause}
+  return `${renderGuide(ui)}${liveFlash(ui)}${pause}
   <div class="live-controls">
     <button type="button" class="play-btn" data-action="${live.running ? 'live-pause' : 'live-play'}">${live.running ? 'Pause' : 'Play'}</button>
     <div class="segmented" role="group" aria-label="Speed">${speeds}</div>
+  </div>
+  ${changes}
+  <div class="live-controls">
     <button type="button" class="${cls('btn-secondary', live.pitch && 'on')}" data-action="live-pitch" aria-pressed="${live.pitch}">Pitch</button>
     ${live.pitch && ui.quality !== 'off' && !ui.match3dFailed ? `<button type="button" class="${cls('btn-secondary', ui.match3d && 'on')}" data-action="match-3d" aria-pressed="${ui.match3d}">3D</button>` : ''}
     ${live.pitch && ui.quality !== 'off' && !ui.match3dFailed && ui.match3d ? `<button type="button" class="${cls('btn-secondary', ui.highlights && 'on')}" data-action="match-highlights" aria-pressed="${ui.highlights}" aria-label="Highlights: 3D for the big moments only">Highlights</button>` : ''}
@@ -200,14 +237,14 @@ function renderEvents(career: Career, ui: UiState, state: MatchState): string {
 }
 
 /** The score as a small pill over the full-screen pitch. */
-function renderScorePill(career: Career, state: MatchState): string {
+function renderScorePill(career: Career, ui: UiState, state: MatchState): string {
   const league = career.season.league;
   const home = team(league, state.setup.homeId);
   const away = team(league, state.setup.awayId);
   const pens = state.shootout ? ` <span class="small">(${state.shootout.home}-${state.shootout.away} pens)</span>` : '';
   return `<div class="lf-score" role="status" aria-label="Score">
     ${kit(home)}<span class="lf-short">${esc(home.shortName)}</span>
-    <strong class="lf-goals">${state.homeScore}-${state.awayScore}</strong>${pens}
+    <strong class="lf-goals">${scoreText(ui, state)}</strong>${pens}
     <span class="lf-short">${esc(away.shortName)}</span>${kit(away)}
   </div>`;
 }
@@ -248,9 +285,9 @@ function renderFull(career: Career, ui: UiState, state: MatchState, S: SideState
           <button type="button" class="btn-secondary lf-close" data-action="live-panel" data-panel="none" aria-label="Close and go back to the match">✕</button></div>
         ${panel === 'subs' ? renderSubs(career, ui, S) : renderLiveTactics(career, ui, state, S)}
       </aside>`;
-  return `<main class="shell live has-pitch is-full${panel === 'none' ? '' : ' drawer-open'}">
+  return `<main class="shell live has-pitch is-full${panel === 'none' ? '' : ' drawer-open'}"${guideMark(ui)}>
     <div class="lf-stage"><div data-slot="live-2d"></div></div>
-    <div class="lf-top">${renderScorePill(career, state)}${pause}</div>
+    <div class="lf-top">${renderScorePill(career, ui, state)}${state.finished ? '' : renderGuide(ui) + liveFlash(ui)}${pause}</div>
     ${buttons}
     ${drawer}
   </main>`;
@@ -264,28 +301,26 @@ export function renderLive(career: Career, ui: UiState): string {
   const S = userSide(career, state) === 'home' ? state.home : state.away;
   if (ui.live.pitch && ui.live.full) return renderFull(career, ui, state, S);
   const panel = state.finished ? 'none' : ui.live.panel;
-  const rest = `${renderControls(career, ui, state)}
-    ${state.finished ? '' : renderPanelTabs(ui, state, S)}
+  const changes = `${renderPanelTabs(ui, state, S)}
+    ${panel === 'subs' ? renderSubs(career, ui, S) : ''}
+    ${panel === 'tactics' ? renderLiveTactics(career, ui, state, S) : ''}`;
+  const rest = `${renderControls(career, ui, state, changes)}
     <div class="live-grid">
-      <div>
-        ${panel === 'subs' ? renderSubs(career, ui, S) : ''}
-        ${panel === 'tactics' ? renderLiveTactics(career, ui, state, S) : ''}
-        ${renderStats(state, !!ui.daily)}
-      </div>
+      <div>${renderStats(state, !!ui.daily)}</div>
       <div>${renderEvents(career, ui, state)}</div>
     </div>`;
   if (!ui.live.pitch) {
-    return `<main class="shell live">
+    return `<main class="shell live"${guideMark(ui)}>
     ${renderDailyHead(ui)}
-    ${renderScoreboard(career, state)}
+    ${renderScoreboard(career, ui, state)}
     ${rest}
   </main>`;
   }
   // Landscape: the pitch fills the left, everything else scrolls on the right.
-  return `<main class="shell live has-pitch">
+  return `<main class="shell live has-pitch"${guideMark(ui)}>
     <div class="lp-col">
       ${renderDailyHead(ui)}
-      ${renderScoreboard(career, state)}
+      ${renderScoreboard(career, ui, state)}
       <div data-slot="live-2d"></div>
     </div>
     <div class="lp-rest">${rest}</div>

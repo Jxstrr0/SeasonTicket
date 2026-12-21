@@ -109,6 +109,18 @@
       "echoLowpassHz": 2600
     }
   },
+  "goalFeel": {
+    "_about": "A goal in the owner's live match (src/ui/career/goalFeel.ts): the jolt of the pitch in pixels (yours, theirs), its number of swings and length, the wash of the scorers' colour (opacity it starts at, how long it fades), the phone's buzz (ms on, off, on...) and how long the banner stays.",
+    "shakePx": 7,
+    "shakePxTheirs": 3,
+    "shakeSteps": 9,
+    "shakeMs": 480,
+    "wash": 0.32,
+    "washMs": 700,
+    "buzzOurs": [40, 60, 40, 60, 180],
+    "buzzTheirs": [90],
+    "bannerMs": 3200
+  },
   "ticker": {
     "_about": "The one-line commentary over the pitch: each line shows for showMs (shorter while another waits), lines older than staleMs are dropped, and at most `queue` wait.",
     "showMs": 4200,

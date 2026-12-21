@@ -15,25 +15,25 @@
  */
 import type { SpatialMatch } from '../../sim/spatial/state';
 import { clockLabel } from '../../sim/spatial/systems';
-import { PERIOD } from '../../sim/spatial/types';
+import { PERIOD, type Side } from '../../sim/spatial/types';
 import { esc } from '../html';
 import { PitchView, goalBanner } from '../pitch2d';
+import tuning from '../../data/tuning/atmosphere.json';
+import { goalHeadline, goalJolt } from './goalFeel';
 import type { Atmosphere } from './atmosphere';
 import type { Match3D, ThreeChoice } from './match3d';
 import { MatchTape } from './match3dTape';
-
-const BANNER_MS = 2500;
 
 export class LiveHost {
   private readonly el: HTMLDivElement;
   private readonly canvas: HTMLCanvasElement;
   private readonly clock: HTMLElement;
   private readonly banner: HTMLElement;
+  private readonly wash: HTMLElement;
   private view: PitchView | null = null;
   private m: SpatialMatch | null = null;
   /** Match time the view has reached (ms); the engine is at most one step ahead. */
   private viewMs = 0;
-  private goalsSeen = 0;
   private bannerUntil = 0;
   private clockText = '';
   /** How far (ms, up to the 3D lag) the 3D view has caught up on the engine. */
@@ -51,11 +51,15 @@ export class LiveHost {
     this.el.className = 'live-pitch';
     this.el.innerHTML = `<canvas aria-label="Top-down view of the match"></canvas>
       <span class="lp-clock"></span>
+      <div class="lp-wash"></div>
       <div class="rp-banner" hidden></div>
       <div class="lp-break" hidden></div>`;
     this.canvas = this.el.querySelector('canvas') as HTMLCanvasElement;
     this.clock = this.el.querySelector('.lp-clock') as HTMLElement;
     this.banner = this.el.querySelector('.rp-banner') as HTMLElement;
+    this.wash = this.el.querySelector('.lp-wash') as HTMLElement;
+    // Every match minute redraws the page around the pitch, which would start the banner's entrance again.
+    this.banner.addEventListener('animationend', () => this.banner.classList.add('landed'));
     this.card = this.el.querySelector('.lp-break') as HTMLElement;
     new ResizeObserver(() => this.fit()).observe(this.el);
   }
@@ -84,7 +88,6 @@ export class LiveHost {
       this.view = new PitchView(this.canvas, m.setup);
       this.view.savePrev(m);
       this.viewMs = m.clockMs;
-      this.goalsSeen = m.goalLog.length;
       this.bannerUntil = 0;
       this.banner.hidden = true;
       this.ahead = 0;
@@ -136,13 +139,7 @@ export class LiveHost {
     if (moved > 0) this.ahead = Math.max(0, this.ahead - moved);
     else if (!running) this.ahead = Math.min(MatchTape.lagMs, this.ahead + dt);
     if (moved > 0) this.breakCard(null);
-    if (m.goalLog.length !== this.goalsSeen) {
-      this.goalsSeen = m.goalLog.length;
-      this.banner.innerHTML = goalBanner(m);
-      this.banner.style.setProperty('--c', this.view.kit[m.goalLog[m.goalLog.length - 1].side].line);
-      this.banner.hidden = false;
-      this.bannerUntil = now + BANNER_MS;
-    } else if (this.bannerUntil && now >= this.bannerUntil) {
+    if (this.bannerUntil && now >= this.bannerUntil) {
       this.bannerUntil = 0;
       this.banner.hidden = true;
     }
@@ -155,6 +152,27 @@ export class LiveHost {
     }
     const text = clockLabel(m);
     if (text !== this.clockText) this.clock.textContent = this.clockText = text;
+  }
+
+  get score(): readonly [number, number] | null {
+    return this.m ? [this.m.score[0], this.m.score[1]] : null;
+  }
+
+  /** A goal has reached the screen (in 3D that is a little after the engine scored it). `ours`: the owner's side. */
+  goal(side: Side, ours: boolean): void {
+    const m = this.m;
+    if (!m || !this.view || !this.el.isConnected) return;
+    const colour = this.view.kit[side].line;
+    const [us, them] = ours === (side === 0) ? m.score : [m.score[1], m.score[0]];
+    this.banner.innerHTML = goalBanner(m, goalHeadline(ours, us, them));
+    this.banner.style.setProperty('--c', colour);
+    // Off and on again, so a second goal in quick succession lands afresh.
+    this.banner.classList.remove('ours', 'theirs', 'landed');
+    this.banner.hidden = false;
+    void this.banner.offsetWidth;
+    this.banner.classList.add(ours ? 'ours' : 'theirs');
+    this.bannerUntil = performance.now() + tuning.goalFeel.bannerMs;
+    goalJolt(this.el, this.wash, colour, ours);
   }
 
   /**

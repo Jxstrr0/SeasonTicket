@@ -19,11 +19,11 @@ export function nameOf(m: SpatialMatch, w: number): string {
   return w >= 0 && w < PERSONS ? personOf(m.setup, w)?.name ?? '?' : '?';
 }
 
-/** The banner for the match's latest goal: score and scorer. */
-export function goalBanner(m: SpatialMatch): string {
+/** The banner for the match's latest goal: score and scorer, under `head`. */
+export function goalBanner(m: SpatialMatch, head = 'GOAL!'): string {
   const g = m.goalLog[m.goalLog.length - 1];
   const s = m.setup;
-  return `<strong>GOAL!</strong> ${esc(s.home.short)} ${m.score[0]}-${m.score[1]} ${esc(s.away.short)}<br><span class="small">${esc(nameOf(m, g.scorer))}${g.ownGoal ? ' (own goal)' : ''}</span>`;
+  return `<strong>${esc(head)}</strong> ${esc(s.home.short)} ${m.score[0]}-${m.score[1]} ${esc(s.away.short)}<br><span class="small">${esc(nameOf(m, g.scorer))}${g.ownGoal ? ' (own goal)' : ''}</span>`;
 }
 
 /** Metres of grass drawn around the touchlines and goal lines. */

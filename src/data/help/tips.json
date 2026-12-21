@@ -1,6 +1,20 @@
 {
   "_about": "First-time tips (Stage 7.1). Each tip shows once per device, the first time its screen or feature appears, until the owner taps Got it or moves on. Keys are fixed by src/ui/career/tips.ts; `order` lists them as a new owner usually meets them; which one shows first on a screen is set in tips.ts (the welcome, then a visitor or press card, then the screen itself). Text says tap, never click or hover.",
   "order": ["new-club", "new-brand", "welcome", "office", "visitor", "press", "squad", "lineup", "market", "money", "club", "stadium", "inbox", "news", "league", "deadline", "live", "live-pitch", "live-3d", "replay", "review"],
+  "guide": {
+    "_about": "The first-match guide (src/ui/career/liveGuide.ts), one line at a time above the match buttons. It is the tip `live` for owners who run the match themselves; the tip card below is for matches left to the head coach. watchMs (watchTextMs without the pitch) is how long play runs before the guide stops it, lookMs how long the last line stays.",
+    "watchMs": 5000,
+    "watchTextMs": 2000,
+    "lookMs": 8000,
+    "play": "Your team is out there. Tap Play to kick off.",
+    "playDaily": "Tap Play to take over. You can still turn this round.",
+    "watch": "Watch how your side lines up. You get to change it in a moment.",
+    "change": "Play has stopped for you. Open Tactics or Subs and change one thing.",
+    "tactics": "Tap another formation, or nudge a setting. Mentality is a good first one.",
+    "subs": "Tap a tired player, then the one coming on.",
+    "again": "Done. Now play on and see what it does.",
+    "look": "That's the job. Stop play for another change whenever you want one."
+  },
   "tips": {
     "new-club": {
       "title": "Pick your club",
