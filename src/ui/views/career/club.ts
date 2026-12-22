@@ -1,6 +1,8 @@
 /** Club: ticket prices, the shirt sponsor, naming rights, the academy and the staff. */
 import {
+  AVERAGE_CROWD,
   C,
+  HOME_GAMES,
   ROLE_LABELS,
   academyUpgradeCost,
   academyUpkeep,
@@ -39,7 +41,7 @@ function renderTickets(career: Career): string {
   const team = userTeam(career);
   const books = userBooks(career);
   const fair = fairPrice(team);
-  const gate = estimatedGate(team);
+  const gate = estimatedGate(team) / HOME_GAMES;
   const t = C.tickets;
   const diff = books.ticketPrice - fair;
   const hint = Math.abs(diff) < 1
@@ -55,7 +57,7 @@ function renderTickets(career: Career): string {
       <div><dt>Capacity</dt><dd>${team.stadiumCapacity.toLocaleString('en-US')}</dd></div>
       <div><dt>Fan mood</dt><dd>${Math.round(team.fanMood * 100)}%</dd></div>
     </dl>
-    <p class="muted small">${esc(hint)} A typical home gate at a fair price is about ${esc(money(gate))}.</p>
+    <p class="muted small">${esc(hint)} At a fair price with the ground ${Math.round(AVERAGE_CROWD * 100)}% full, one home game makes about ${esc(money(gate))} after match-day costs.</p>
     <form data-form="ticket" class="inline-form">
       <label class="small">New price ($)<input class="field small-field" type="number" name="price" inputmode="decimal" min="${num(t.minPrice)}" max="${num(t.maxPrice)}" step="any" value="${num(books.ticketPrice)}"></label>
       <button type="submit" class="btn-secondary">Set price</button>

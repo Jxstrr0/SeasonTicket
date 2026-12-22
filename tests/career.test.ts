@@ -18,6 +18,9 @@ import {
   userFixture,
   userBooks,
   userTeam,
+  estimatedGate,
+  fairPrice,
+  money,
   weeklyMarket,
   type Career,
   type TierId,
@@ -177,5 +180,31 @@ describe('emergency signings', () => {
       expect(fit.some((p) => p.position === 'GK')).toBe(true);
     }
     expect(() => advanceCareer(career)).not.toThrow();
+  });
+});
+
+describe('the Tickets card', async () => {
+  const { renderClub } = await import('../src/ui/views/career/club');
+
+  it('quotes one home game, close to what clubs of every size really take', () => {
+    const career = newCareer(TIERS[1]);
+    const teams = career.season.league.teams;
+    // The card's figure for each club, worked out before the season moves fan mood and prices.
+    const quoted = new Map(teams.map((t) => [t.id, estimatedGate(t) / 15]));
+    expect(renderClub(career, { pendingConfirm: null } as never)).toContain(
+      `one home game makes about ${money(quoted.get(career.userTeamId)!)} after`,
+    );
+
+    playSeason(career, false);
+    for (const t of teams) {
+      const crowds = career.season.schedule.matches
+        .filter((m) => m.homeId === t.id && m.stage === 'league')
+        .map((m) => m.result?.crowd ?? NaN);
+      expect(crowds).toHaveLength(15);
+      const tickets = (crowds.reduce((a, b) => a + b, 0) / crowds.length) * fairPrice(t);
+      const ratio = quoted.get(t.id)! / tickets;
+      expect(ratio, t.id).toBeGreaterThan(0.6);
+      expect(ratio, t.id).toBeLessThan(1.4);
+    }
   });
 });
