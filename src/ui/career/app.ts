@@ -1825,6 +1825,7 @@ export class CareerApp {
         },
         crest: { ...draft.crest, initials: draft.crest.initials.trim() || b.abbr },
         matchMode: draft.matchMode,
+        preseasonWeeks: C.calendar.firstPreseasonWeeks,
       });
     } catch (err) {
       this.ui.flash = null;
@@ -1837,7 +1838,7 @@ export class CareerApp {
     this.ui = { ...initialUi(), screen: 'hub', title: this.ui.title };
     this.goHome();
     this.ui.title.error = null;
-    this.ui.flash = { kind: 'ok', text: `Welcome to ${userTeam(career).name}. Pre-season starts now: the transfer window is open.` };
+    this.ui.flash = { kind: 'ok', text: `Welcome to ${userTeam(career).name}. Round 1 is ${C.calendar.firstPreseasonWeeks} weeks away, and the transfer window is open.` };
     track('game_started', { how: 'new', first });
     this.backupCurrent();
     this.save();

@@ -31,7 +31,10 @@ const PACE_OPTIONS: { id: StoryPace; label: string }[] = [
 ];
 
 export function careerWeekLabel(career: Career): string {
-  if (career.phase === 'preseason') return `Pre-season · week ${career.preseasonWeek} of ${C.calendar.preseasonWeeks}`;
+  if (career.phase === 'preseason') {
+    const left = C.calendar.preseasonWeeks - career.preseasonWeek + 1;
+    return `Pre-season · ${left} week${left === 1 ? '' : 's'} to go`;
+  }
   const season = career.season;
   if (career.phase !== 'season') return `Season ${season.league.season} · over`;
   const base = weekLabel(season, season.week);

@@ -19,6 +19,7 @@ function tierRange(pick: (tier: (typeof C.tiers)[TierId]) => number): string {
 function helpVars(): Record<string, string> {
   return {
     preseasonWeeks: String(C.calendar.preseasonWeeks),
+    firstPreseasonWeeks: String(C.calendar.firstPreseasonWeeks),
     deadlineWeeks: tierRange((t) => t.deadlineWeeks),
     goodWeeks: String(C.ladder.goodWeeksToRecover),
     clearWeeks: String(C.ladder.clearWeeks),

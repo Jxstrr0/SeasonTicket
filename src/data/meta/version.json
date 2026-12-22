@@ -1,7 +1,12 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.18.0.1",
+  "version": "1.18.1.0",
   "notes": [
+    {
+      "version": "1.18.1.0",
+      "date": "2026-12-21",
+      "lines": ["A new career starts two weeks before round 1 instead of four, so your first match comes sooner. Later seasons keep the full four weeks, and so do careers already under way."]
+    },
     {
       "version": "1.18.0.1",
       "date": "2026-12-21",
