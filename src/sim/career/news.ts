@@ -146,7 +146,7 @@ export function weeklyNews(career: Career, results: readonly MatchResult[]): voi
   }
 
   if (ctx.mine) resultStory(ctx);
-  if (career.phase === 'preseason' && career.preseasonWeek === 1) previewStories(ctx);
+  if (career.phase === 'preseason' && (career.preseasonWeek === 1 || career.weekIndex === 0)) previewStories(ctx);
   roundStories(ctx, results);
   if (career.phase === 'season') {
     streakStories(ctx);

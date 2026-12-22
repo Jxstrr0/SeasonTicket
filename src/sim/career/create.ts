@@ -32,6 +32,11 @@ export interface NewCareerOptions {
   branding?: Branding;
   crest?: Crest;
   matchMode?: MatchMode;
+  /**
+   * Weeks before round 1; the full pre-season when left out. The game starts a new owner
+   * late (`firstPreseasonWeeks`). The daily match leaves it out, so its seeds play the same.
+   */
+  preseasonWeeks?: number;
 }
 
 /** Which difficulty a club belongs to. */
@@ -45,6 +50,7 @@ export function defaultCrest(colors: TeamColors, abbr: string): Crest {
 }
 
 export function createCareer(opts: NewCareerOptions): Career {
+  const weeksLeft = clamp(opts.preseasonWeeks ?? C.calendar.preseasonWeeks, 1, C.calendar.preseasonWeeks);
   const league = createLeague(opts.seed, { homegrownRule: opts.homegrownRule });
   const season = createSeason(league, undefined, { homegrownRule: opts.homegrownRule });
   const team = teamById(league, opts.teamId);
@@ -67,7 +73,7 @@ export function createCareer(opts: NewCareerOptions): Career {
     crest: opts.crest ?? defaultCrest(team.colors, team.abbr),
     owner: { fortune: tier.fortune, injected: 0 },
     phase: 'preseason',
-    preseasonWeek: 1,
+    preseasonWeek: C.calendar.preseasonWeeks - weeksLeft + 1,
     weekIndex: 0,
     season,
     books: {},
@@ -125,7 +131,7 @@ export function createCareer(opts: NewCareerOptions): Career {
     career,
     'info',
     `Welcome to ${userTeam(career).shortName}`,
-    `You own the club now. There is ${money(tier.cash)} in the bank and ${money(tier.fortune)} of your own money to put in if you need it.${debtLine} Four pre-season weeks until kick-off: pick a shirt sponsor, set ticket prices and shape the squad.`,
+    `You own the club now. There is ${money(tier.cash)} in the bank and ${money(tier.fortune)} of your own money to put in if you need it.${debtLine} ${weeksLeft} pre-season week${weeksLeft === 1 ? '' : 's'} until kick-off: pick a shirt sponsor, set ticket prices and shape the squad.`,
   );
   return career;
 }

@@ -15,6 +15,7 @@ import {
   stepLiveMinute,
   squadOf,
   tierOfClub,
+  userFixture,
   userBooks,
   userTeam,
   weeklyMarket,
@@ -103,6 +104,23 @@ describe('career', () => {
       expect(career.phase).toBe('preseason');
     }
   }, 120_000);
+
+  it('starts a new owner two weeks before round 1, then gives full pre-seasons', () => {
+    const career = createCareer({ seed: 5, teamId: (C.tiers.normal.clubs as string[])[0], tier: 'normal', homegrownRule: false, preseasonWeeks: C.calendar.firstPreseasonWeeks });
+    expect(career.inbox.some((m) => m.body.includes('2 pre-season weeks'))).toBe(true);
+    expect(career.deadline).toBeNull();
+    advanceCareer(career);
+    // The second week is deadline week, and the paper has printed its season preview.
+    expect(career.phase).toBe('preseason');
+    expect(career.deadline?.key).toBe('1-pre');
+    expect(career.news.items.length).toBeGreaterThan(0);
+    advanceCareer(career);
+    expect(career.phase).toBe('season');
+    expect(userFixture(career)).not.toBeNull();
+    advanceToReview(career);
+    continueToNextSeason(career);
+    expect(career.preseasonWeek).toBe(1);
+  }, 60_000);
 
   it('can lose the club on the hardest tier if the owner never acts', () => {
     const career = newCareer('veryHard', 21);

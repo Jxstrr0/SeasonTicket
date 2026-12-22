@@ -1,8 +1,9 @@
 {
   "_about": "Owner/GM career: calendar, money, contracts, transfers, staff, youth, fans and the lender ladder. Read by src/sim/career/*. Money is in Valmeran dollars per season unless a key says otherwise.",
   "calendar": {
-    "_about": "A year is four pre-season weeks plus the 35 season weeks. Yearly money (wages, sponsors, TV, merchandise, operations) is paid in equal weekly slices; gate money is paid per home match; prizes and the luxury tax settle at season end.",
+    "_about": "A year is four pre-season weeks plus the 35 season weeks. Yearly money (wages, sponsors, TV, merchandise, operations) is paid in equal weekly slices; gate money is paid per home match; prizes and the luxury tax settle at season end. A new career is taken over late: its first pre-season is only firstPreseasonWeeks long, the last of which is deadline day.",
     "preseasonWeeks": 4,
+    "firstPreseasonWeeks": 2,
     "weeksPerYear": 39,
     "midSeasonWindow": [
       16,
