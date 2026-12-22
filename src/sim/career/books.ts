@@ -68,11 +68,17 @@ export function academyUpkeep(books: ClubBooks): number {
   return C.youth.upkeepByLevel[clamp(books.academyLevel, 1, C.youth.upkeepByLevel.length) - 1];
 }
 
-/** What a full season of gate money looks like at the fair price and an average crowd. */
-export function estimatedGate(team: Team, attendance = 0.65): number {
-  const homeGames = 15;
+/** League home games in a season, and how full the ground is on an average day, for the estimate below. */
+export const HOME_GAMES = 15;
+export const AVERAGE_CROWD = 0.65;
+
+/**
+ * What a FULL SEASON of gate money looks like at the fair price and an average
+ * crowd, after match-day costs. Divide by HOME_GAMES for one game.
+ */
+export function estimatedGate(team: Team, attendance = AVERAGE_CROWD): number {
   const crowd = team.stadiumCapacity * attendance;
-  return homeGames * crowd * (fairPrice(team) + C.matchday.concessionsPerHead - C.matchday.costPerHead);
+  return HOME_GAMES * crowd * (fairPrice(team) + C.matchday.concessionsPerHead - C.matchday.costPerHead);
 }
 
 /** Last season's income, or a fair estimate before the first season ends. */
