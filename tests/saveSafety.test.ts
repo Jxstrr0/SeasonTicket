@@ -242,6 +242,8 @@ describe('backup files, storage and the reminder', () => {
     const fresh = { seed: 5, weekIndex: 0 };
     const played = { seed: 5, weekIndex: 10 };
     expect(needsBackupReminder(fresh, null, now)).toBe(false);
+    // One match in (two pre-season weeks and a match week) is still too early.
+    expect(needsBackupReminder({ seed: 5, weekIndex: 3 }, null, now)).toBe(false);
     expect(needsBackupReminder(played, null, now)).toBe(true);
     expect(needsBackupReminder(played, { at: now - 2 * day, seed: 5 }, now)).toBe(false);
     expect(needsBackupReminder(played, { at: now - 14 * day, seed: 5 }, now)).toBe(true);
