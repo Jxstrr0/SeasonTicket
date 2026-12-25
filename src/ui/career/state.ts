@@ -444,7 +444,7 @@ export function initialUi(): UiState {
     pendingConfirm: null,
     simming: false,
     weekRun: null,
-    live: { running: false, guide: null, guided: false, score: null, speed: 350, panel: 'none', subOut: null, pause: null, showAll: false, pitch: loadLivePitch(), pitchSpeed: 8, full: loadLiveFull() },
+    live: { running: false, guide: null, guided: false, score: null, speed: 350, panel: 'none', subOut: null, pause: null, showAll: false, pitch: loadLivePitch(), pitchSpeed: 16, full: loadLiveFull() },
     saveCode: '',
     backupNudge: false,
     daily: null,
