@@ -145,7 +145,7 @@ export function renderFlash(ui: UiState): string {
   </div>`;
 }
 
-/** The quiet reminder to keep a backup (at most once per visit, dismissible). */
+/** The quiet reminder to keep a backup (at most once per visit, dismissible). On the tabs only: in the 3D office it would float over the room. */
 function renderBackupNudge(ui: UiState): string {
   if (!ui.backupNudge) return '';
   return `<div class="nudge" role="status">
@@ -210,7 +210,7 @@ export function renderHub(career: Career, ui: UiState, saves: SavesView = PLAIN_
     return `${renderTopBar(career, ui)}
   ${renderMenu(career, ui, saves)}
   ${renderTabs(career, ui)}
-  <div class="office-hud">${renderFlash(ui)}${renderBackupNudge(ui)}${renderScene(career, ui)}</div>`;
+  <div class="office-hud">${renderFlash(ui)}${renderScene(career, ui)}</div>`;
   }
   return `${renderTopBar(career, ui)}
   ${renderMenu(career, ui, saves)}

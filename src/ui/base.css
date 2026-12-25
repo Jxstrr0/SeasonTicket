@@ -632,7 +632,6 @@ label .field { color: var(--text); }
 .nudge > span { flex: 1 1 auto; }
 .nudge > button { flex: none; }
 .nudge .btn-icon { font-size: 1rem; }
-.office-hud > .nudge { background: rgba(30, 34, 22, 0.95); }
 
 .subtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
 .subtab { flex: 1 1 0; background: transparent; color: var(--muted); border-radius: 10px 10px 0 0; border-bottom: 3px solid transparent; }
