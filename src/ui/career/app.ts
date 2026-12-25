@@ -80,7 +80,7 @@ import { MATCH_MODES, renderCrestPreview, renderNewCareer } from '../views/caree
 import { careerWeekLabel, renderHub } from '../views/career/hub';
 import { renderLive } from '../views/career/live';
 import { renderReplayScreen } from '../views/career/replay';
-import { replayOf } from '../views/career/home';
+import { replayOf, standingText } from '../views/career/home';
 import { renderReview } from '../views/career/review';
 import { renderDeadline } from '../views/career/deadline';
 import { renderCloud, renderGameOver, renderSaveCode, type CloudView } from '../views/career/saves';
@@ -194,7 +194,10 @@ function userResultText(career: Career, results: readonly MatchResult[]): string
   const teams = career.season.league.teams;
   const name = (id: string): string => teams.find((t) => t.id === id)?.shortName ?? id;
   const pens = r.shootout ? ` (${r.shootout.home}-${r.shootout.away} pens)` : '';
-  return `${name(r.homeId)} ${r.homeScore}-${r.awayScore} ${name(r.awayId)}${pens}`;
+  const line = `${name(r.homeId)} ${r.homeScore}-${r.awayScore} ${name(r.awayId)}${pens}`;
+  // In the league, say where that leaves the club: the table is the last tab, off a phone's screen.
+  const standing = standingText(career);
+  return standing ? `${line}. You are ${standing}.` : line;
 }
 
 /** Where each object in the office leads. */

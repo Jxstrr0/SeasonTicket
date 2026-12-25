@@ -11,8 +11,9 @@ import type { MatchState, SideState } from '../../../sim/match/state';
 import type { Player } from '../../../sim/types';
 import { coachInCharge, injuredOnPitch, userSide } from '../../../game/matchday';
 import { clubLabel, kit, team, weatherLabel } from '../../format';
-import { cls, each, esc } from '../../html';
+import { cls, each, esc, num } from '../../html';
 import { guideText } from '../../career/liveGuide';
+import { findMatch } from '../../model';
 import { LIVE_SPEEDS, PITCH_SPEEDS, type UiState } from '../../career/state';
 import { renderEvent, renderStat, statRows, visibleEvents } from '../matchFeed';
 import { renderFlash } from './hub';
@@ -128,6 +129,20 @@ function liveFlash(ui: UiState): string {
   return ui.flash && ui.flash.text !== ui.live.pause ? renderFlash(ui) : '';
 }
 
+/** What the owner's result means, in the first words after the whistle. */
+function fullTimeText(career: Career, state: MatchState): string {
+  const mine = userSide(career, state);
+  const theirs = mine === 'home' ? 'away' : 'home';
+  const score = { home: state.homeScore, away: state.awayScore };
+  const pens = state.shootout;
+  const gap = score[mine] - score[theirs] || (pens ? pens[mine] - pens[theirs] : 0);
+  const how = pens ? `on penalties, ${num(pens[mine])}-${num(pens[theirs])}` : `${num(score[mine])}-${num(score[theirs])}`;
+  const head = gap > 0 ? `You won ${how}!` : gap < 0 ? `You lost ${how}.` : `A ${how} draw.`;
+  const league = findMatch(career.season, state.setup.matchId)?.stage === 'league';
+  const points = !league ? '' : gap > 0 ? 'Three points. ' : gap < 0 ? 'No points this time. ' : 'One point. ';
+  return `<p><strong>${head}</strong> ${points}The match report is on Home.</p>`;
+}
+
 /**
  * The match buttons. Play, then Subs and Tactics with the open panel under them (`changes`), so
  * the thing you are here to do is on a phone's first screen; how the match is shown comes after.
@@ -136,7 +151,7 @@ function renderControls(career: Career, ui: UiState, state: MatchState, changes:
   if (state.finished && ui.daily) return renderDailyEnd(ui);
   if (state.finished) {
     return `<section class="card notice">
-      <p><strong>Full time.</strong> Head back to the office for the report.</p>
+      ${fullTimeText(career, state)}
       <button type="button" data-action="live-continue">Continue</button>
     </section>`;
   }
@@ -267,7 +282,7 @@ function renderFull(career: Career, ui: UiState, state: MatchState, S: SideState
   const buttons = state.finished && ui.daily
     ? `<div class="lf-ft">${renderDailyEnd(ui, '<button type="button" class="btn-secondary" data-action="live-full">Exit full screen</button>')}</div>`
     : state.finished
-    ? `<section class="card notice lf-ft"><p><strong>Full time.</strong> Head back to the office for the report.</p>
+    ? `<section class="card notice lf-ft">${fullTimeText(career, state)}
         <div class="button-row"><button type="button" data-action="live-continue">Continue</button>
         <button type="button" class="btn-secondary" data-action="live-full">Exit full screen</button></div></section>`
     : `<nav class="lf-buttons" aria-label="Match">
