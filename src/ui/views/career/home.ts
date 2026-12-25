@@ -16,6 +16,7 @@ import {
   fixtureBadge,
   type Career,
 } from '../../../sim/career';
+import { SEASON_TUNING, WORLD } from '../../../sim/data';
 import type { MatchReplay, ScheduledMatch } from '../../../sim/types';
 import { clubLabel, kit, stageLabel, team } from '../../format';
 import { each, esc, num } from '../../html';
@@ -38,6 +39,28 @@ function tablePlace(career: Career, teamId: string): string {
   return i >= 0 && career.season.standings[i].played > 0 ? ordinal(i + 1) : '';
 }
 
+/** The league rounds are still going (once the playoffs start, the table is settled). */
+function inLeague(career: Career): boolean {
+  return career.season.phase !== 'playoffs' && career.season.phase !== 'complete';
+}
+
+/** Where the owner's club stands ("3rd of 16"), or '' before its first match and after the last round. */
+export function standingText(career: Career): string {
+  const place = inLeague(career) ? tablePlace(career, career.userTeamId) : '';
+  return place ? `${place} of ${num(career.season.standings.length)}` : '';
+}
+
+/** What the season is for, and how it is going: the one line that says whether a result was a good one. */
+function renderGoal(career: Career): string {
+  const spots = SEASON_TUNING.playoffs.teams;
+  const goal = `The top ${num(spots)} reach the playoffs for the ${esc(WORLD.league.playoffTrophy)}.`;
+  if (!inLeague(career)) return '';
+  const standing = standingText(career);
+  if (!standing) return `<p class="small season-goal">${goal}</p>`;
+  const points = career.season.standings.find((r) => r.teamId === career.userTeamId)?.points ?? 0;
+  return `<p class="small season-goal">You are <strong>${standing}</strong> with ${num(points)} point${points === 1 ? '' : 's'}. ${goal}</p>`;
+}
+
 function renderNextMatch(career: Career): string {
   const league = career.season.league;
   if (career.phase === 'preseason') {
@@ -45,6 +68,7 @@ function renderNextMatch(career: Career): string {
     return `<section class="card">
       <div class="card-title">Pre-season</div>
       <p>${left} week${left === 1 ? '' : 's'} until round 1. ${deadlinePassed(career) ? 'The transfer window has shut; free agents can still sign.' : 'The transfer window is open: build the squad, sort the sponsor and set ticket prices.'}</p>
+      ${renderGoal(career)}
     </section>`;
   }
   if (career.phase !== 'season') return '';
@@ -65,6 +89,7 @@ function renderNextMatch(career: Career): string {
       <button type="button" data-action="match-day">${live ? 'Back to match' : 'Go to match day'}</button>
       <button type="button" class="btn-secondary" data-action="tab" data-tab="lineup">Lineup and tactics</button>
     </div>
+    ${renderGoal(career)}
   </section>`;
 }
 

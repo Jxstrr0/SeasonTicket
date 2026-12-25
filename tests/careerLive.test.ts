@@ -7,6 +7,7 @@ import { fingerprint } from '../src/sim/spatial/engine';
 import { createMatch, finalizeMatch } from '../src/sim/match/engine';
 import { ratingSoFar } from '../src/sim/match/ratings';
 import { initialUi } from '../src/ui/career/state';
+import { renderHome, standingText } from '../src/ui/views/career/home';
 import { renderLive } from '../src/ui/views/career/live';
 import { stepMinute } from './helpers/stage1/engine';
 import { matchContext } from '../src/sim/season';
@@ -151,6 +152,29 @@ describe('the live match screen (Stage 5.4)', () => {
     const soFar = ids.map((p) => ratingSoFar(state, live.ctx, p));
     const result = finalizeMatch(state, live.ctx);
     expect(soFar).toEqual(ids.map((p) => result.playerStats[p].rating));
+  });
+
+  it('says who won at full time, what it earned, and where that leaves the club', () => {
+    const career = kickedOff(34);
+    expect(standingText(career)).toBe('');
+    expect(renderHome(career, initialUi())).toContain('The top 6 reach the playoffs');
+    startUserMatch(career);
+    while (!career.liveMatch!.finished) stepLiveMinute(career);
+    const state = career.liveMatch!;
+    const mine = userSide(career, state);
+    const card = (us: number, them: number): string => {
+      state.homeScore = mine === 'home' ? us : them;
+      state.awayScore = mine === 'home' ? them : us;
+      return renderLive(career, initialUi());
+    };
+    const played = [state.homeScore, state.awayScore];
+    expect(card(2, 1)).toContain('<strong>You won 2-1!</strong> Three points.');
+    expect(card(1, 1)).toContain('<strong>A 1-1 draw.</strong> One point.');
+    expect(card(0, 3)).toContain('<strong>You lost 0-3.</strong> No points this time.');
+    [state.homeScore, state.awayScore] = played;
+    advanceCareer(career);
+    expect(standingText(career)).toMatch(/^\d+(st|nd|rd|th) of 16$/);
+    expect(renderHome(career, initialUi())).toContain(`You are <strong>${standingText(career)}</strong> with`);
   });
 
   it('lays the match over the whole screen, with the subs and tactics in a drawer', () => {

@@ -872,6 +872,9 @@ body.office-mode #ui-layer > .office-hud { pointer-events: none; }
 body.office-mode .topbar { backdrop-filter: none; }
 .office-hud { padding: 8px max(12px, env(safe-area-inset-left)); max-width: 640px; }
 .office-hud > * { pointer-events: auto; }
+/* Solid over the 3D room, or the message is lost in it. */
+.office-hud > .flash { background: rgba(20, 52, 44, 0.97); }
+.office-hud > .flash.flash-error { background: rgba(64, 24, 30, 0.97); }
 .office-hud:empty { display: none; }
 .office-canvas {
   position: absolute;
