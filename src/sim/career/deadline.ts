@@ -440,6 +440,8 @@ function callFill(career: Career, call: DeadlineCall, text: string): string {
 export interface DeadlineCallView {
   id: string;
   kind: DeadlineKind;
+  /** The player it is about, if there is one. */
+  playerId: string | null;
   title: string;
   text: string;
   /** "09:00". */
@@ -502,6 +504,7 @@ function callView(career: Career, day: DeadlineDay, call: DeadlineCall): Deadlin
   return {
     id: call.id,
     kind: call.kind,
+    playerId: call.playerId,
     title: callFill(career, call, title),
     text: callFill(career, call, text),
     time: hourLabel(call.hour),

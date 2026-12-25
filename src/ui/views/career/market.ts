@@ -24,7 +24,7 @@ import { available, confirmButton, nationName, ownerLine, playerFlags, positionF
 
 const LOAN_SHARES = [C.loans.wageShare.min, C.loans.wageShare.default, C.loans.wageShare.max];
 
-function range([lo, hi]: [number, number]): string {
+export function range([lo, hi]: [number, number]): string {
   return lo === hi ? String(lo) : `${lo}-${hi}`;
 }
 

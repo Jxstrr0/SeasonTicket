@@ -1277,6 +1277,7 @@ body.office-mode .topbar { backdrop-filter: none; }
 .war-panicSale, .war-freeAgent { border-left-color: var(--accent-2); }
 .war-hijack { border-left-color: #ff8a5a; }
 .war-done { opacity: 0.8; padding: 10px 16px; }
+.war-who { margin: 0 0 6px; color: var(--accent); }
 .war-call-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .war-hurry { color: #ff8a5a; font-weight: 600; }
 .war-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
