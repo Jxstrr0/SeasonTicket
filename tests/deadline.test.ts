@@ -21,6 +21,8 @@ import {
   type TierId,
 } from '../src/sim/career';
 import { decodeSave, encodeSave, migrate } from '../src/game/save';
+import { renderDeadline } from '../src/ui/views/career/deadline';
+import { initialUi } from '../src/ui/career/state';
 import { DEADLINE_TUNING } from '../src/sim/data';
 
 function newCareer(seed = 71): Career {
@@ -112,6 +114,22 @@ describe('deadline day: the calendar', () => {
 });
 
 describe('deadline day: the calls', () => {
+  it('each call about a player says who he is before the owner answers', () => {
+    const bid = withCall('lateBid');
+    const mine = player(bid.career, bid.call.playerId);
+    const own = renderDeadline(bid.career, initialUi());
+    expect(own).toContain(`Age ${mine.age} · Overall ${mine.overall} ·`);
+    expect(own).toMatch(/(Starter|Rotation|Fringe) · Worth \$/);
+    for (const kind of ['panicSale', 'freeAgent', 'hijack'] as const) {
+      const other = withCall(kind);
+      const html = renderDeadline(other.career, initialUi());
+      expect(html).toMatch(/Overall \d+-\d+ · (Your best \w+ is \d+|You have no \w+)/);
+      expect(html).toMatch(/[Ww]ants? \$|\$\S+ a season/);
+    }
+    const silly = withCall('flavour');
+    expect(silly.call.playerId).toBeNull();
+  });
+
   it('a late bid sells the player when accepted', () => {
     const { career, call } = withCall('lateBid');
     const cash = userBooks(career).cash;

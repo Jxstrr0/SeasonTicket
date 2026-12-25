@@ -31,7 +31,7 @@ const ATTRIBUTE_GROUPS: readonly { label: string; keys: readonly [AttributeKey, 
   { label: 'Goalkeeping', keys: [['ref', 'Reflexes'], ['han', 'Handling'], ['kck', 'Kicking'], ['gkp', 'Keeper positioning']] },
 ];
 
-const ROLE_TEXT = { starter: 'Starter', rotation: 'Rotation', fringe: 'Fringe' } as const;
+export const ROLE_TEXT = { starter: 'Starter', rotation: 'Rotation', fringe: 'Fringe' } as const;
 
 function isLoaned(career: Career, id: string): boolean {
   return career.loansIn.some((l) => l.playerId === id);

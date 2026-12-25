@@ -1,9 +1,12 @@
 /** Deadline day (Stage 6.6): the war room screen and its card on Home. */
-import { deadlineView, money, openDeadline, type Career, type DeadlineCallView, type DeadlineKind, type DeadlineView } from '../../../sim/career';
+import { deadlineView, money, openDeadline, scoutedRange, squadOf, squadRole, wageDemand, type Career, type DeadlineCallView, type DeadlineKind, type DeadlineView } from '../../../sim/career';
+import { positionLabel } from '../../../sim/data';
 import { cls, each, esc, num } from '../../html';
 import type { UiState } from '../../career/state';
 import { renderFlash } from './hub';
+import { range } from './market';
 import { confirmButton } from './parts';
+import { ROLE_TEXT } from './squad';
 
 const KIND_LABELS: Record<DeadlineKind, string> = {
   lateBid: 'Bid',
@@ -29,7 +32,28 @@ function leftText(v: DeadlineView): string {
   return `${num(v.hoursLeft)} hour${v.hoursLeft === 1 ? '' : 's'} until the window shuts at ${num(v.endHour)}:00.`;
 }
 
-function renderCall(c: DeadlineCallView): string {
+/**
+ * Who the call is about, so a name you have never met can be answered from here: his place, age and
+ * rating, then his part in your team and what he is worth, or (someone you could sign) the best you
+ * have there now and what he wants to be paid.
+ */
+function renderWho(career: Career, c: DeadlineCallView): string {
+  const p = c.playerId ? career.season.league.players[c.playerId] : undefined;
+  if (!p) return '';
+  const facts = [positionLabel(p.position), `Age ${num(p.age)}`, `Overall ${range(scoutedRange(career, p).overall)}`];
+  if (p.teamId === career.userTeamId) {
+    facts.push(ROLE_TEXT[squadRole(career, p)], `Worth ${money(p.value)}`);
+  } else {
+    const same = squadOf(career, career.userTeamId).filter((x) => x.position === p.position);
+    facts.push(same.length ? `Your best ${p.position} is ${num(Math.max(...same.map((x) => x.overall)))}` : `You have no ${p.position}`);
+    const wage = money(wageDemand(career, p, career.userTeamId));
+    // Some callers name his wage themselves.
+    if (!c.text.includes(wage)) facts.push(`Wants ${wage}/yr`);
+  }
+  return `<p class="small war-who">${esc(facts.join(' · '))}</p>`;
+}
+
+function renderCall(career: Career, c: DeadlineCallView): string {
   const open = c.status === 'open';
   const hurry = open && c.hoursLeft <= 1;
   return `<section class="${cls('card', 'war-call', `war-${c.kind}`, !open && 'war-done')}" aria-label="${esc(c.title)}">
@@ -39,7 +63,7 @@ function renderCall(c: DeadlineCallView): string {
       ${open ? `<span class="${cls('small', hurry ? 'war-hurry' : 'muted')}">${hurry ? 'Answer before the clock moves' : `${num(c.hoursLeft)} hours to answer`}</span>` : `<span class="small muted">${esc(STATUS_LABELS[c.status])}${c.byStaff ? ' · staff' : ''}</span>`}
     </div>
     <div class="card-title">${esc(c.title)}</div>
-    ${open ? `<p>${esc(c.text)}</p>` : ''}
+    ${open ? `${renderWho(career, c)}<p>${esc(c.text)}</p>` : ''}
     ${c.result ? `<p class="${cls('small', !open && 'muted')}">${esc(c.result)}</p>` : ''}
     ${open ? `<div class="war-choices">${each(c.choices, (ch) => `<button type="button" class="${cls(ch.id !== 'yes' && 'btn-secondary')}" data-action="deadline-call" data-id="${esc(c.id)}" data-choice="${esc(ch.id)}">${esc(ch.label)}</button>`)}</div>` : ''}
   </section>`;
@@ -89,8 +113,8 @@ export function renderDeadline(career: Career, ui: UiState): string {
     ${renderFlash(ui)}
     <div class="war-grid">
       <div class="war-calls">
-        ${open.length ? each(open, renderCall) : `<section class="card"><p class="muted">${v.closed ? 'The phones have stopped.' : 'No calls on hold. Move the clock on.'}</p></section>`}
-        ${done.length ? `<details class="war-earlier"${open.length ? '' : ' open'}><summary>Earlier calls (${done.length})</summary>${each(done, renderCall)}</details>` : ''}
+        ${open.length ? each(open, (c) => renderCall(career, c)) : `<section class="card"><p class="muted">${v.closed ? 'The phones have stopped.' : 'No calls on hold. Move the clock on.'}</p></section>`}
+        ${done.length ? `<details class="war-earlier"${open.length ? '' : ' open'}><summary>Earlier calls (${done.length})</summary>${each(done, (c) => renderCall(career, c))}</details>` : ''}
       </div>
       ${renderBoard(v)}
     </div>
