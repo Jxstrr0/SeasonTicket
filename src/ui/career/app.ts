@@ -9,6 +9,7 @@ import {
   answerDeadlineCall,
   closeDeadline,
   openDeadline,
+  openEvents,
   C,
   acceptBid,
   acceptSponsor,
@@ -198,6 +199,16 @@ function userResultText(career: Career, results: readonly MatchResult[]): string
   // In the league, say where that leaves the club: the table is the last tab, off a phone's screen.
   const standing = standingText(career);
   return standing ? `${line}. You are ${standing}.` : line;
+}
+
+/** A pre-season week has no result to show, so this says it was played and what came of it. */
+function preseasonText(career: Career): string {
+  if (career.phase !== 'preseason') return 'Pre-season is over. Round 1 is next: tap Match day when you are ready.';
+  const left = C.calendar.preseasonWeeks - career.preseasonWeek + 1;
+  const next = `${left} week${left === 1 ? '' : 's'} until round 1.`;
+  const calls = openDeadline(career)?.calls.filter((c) => c.status === 'open').length ?? 0;
+  if (openDeadline(career)) return `${next} It's deadline day${calls ? `, with ${calls} call${calls === 1 ? '' : 's'} on hold` : ''}: go to Home to answer the phones.`;
+  return openEvents(career).length ? `${next} Someone is waiting to see you on Home.` : next;
 }
 
 /** Where each object in the office leads. */
@@ -2142,12 +2153,13 @@ export class CareerApp {
     const career = this.career;
     if (!career || this.ui.simming || this.weeks.playing) return;
     this.ui.live = { ...this.ui.live, running: false, panel: 'none', subOut: null, pause: null };
+    const preseason = career.phase === 'preseason';
     const results = await this.playWeek();
     if (this.career !== career) return;
     // The week failed and the career is back where it was: nothing new to save.
     if (!results) return this.render();
     this.ui.newsEdition = null;
-    const line = userResultText(career, results);
+    const line = preseason ? preseasonText(career) : userResultText(career, results);
     if (line) this.ui.flash = { kind: 'ok', text: line };
     this.ui.resultsWeek = null;
     this.save();

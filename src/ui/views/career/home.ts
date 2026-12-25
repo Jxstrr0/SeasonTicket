@@ -21,7 +21,7 @@ import type { MatchReplay, ScheduledMatch } from '../../../sim/types';
 import { clubLabel, kit, stageLabel, team } from '../../format';
 import { each, esc, num } from '../../html';
 import { findMatch } from '../../model';
-import type { UiState } from '../../career/state';
+import type { HubTab, UiState } from '../../career/state';
 import { renderMatchFeed } from '../matchFeed';
 import { resultNotes } from '../results';
 import { renderWaiting } from './story';
@@ -61,13 +61,21 @@ function renderGoal(career: Career): string {
   return `<p class="small season-goal">You are <strong>${standing}</strong> with ${num(points)} point${points === 1 ? '' : 's'}. ${goal}</p>`;
 }
 
+function needsSponsor(career: Career): boolean {
+  return !userBooks(career).sponsor && career.sponsorOffers.length > 0;
+}
+
 function renderNextMatch(career: Career): string {
   const league = career.season.league;
   if (career.phase === 'preseason') {
     const left = C.calendar.preseasonWeeks - career.preseasonWeek + 1;
+    const shut = deadlinePassed(career);
+    // The jobs worth doing before round 1, each a tap from its screen; the sponsor drops off once signed.
+    const jobs: [HubTab, string][] = [['market', shut ? 'Free agents' : 'Sign players'], ['club', needsSponsor(career) ? 'Pick a sponsor' : 'Ticket prices'], ['lineup', 'Lineup and tactics']];
     return `<section class="card">
       <div class="card-title">Pre-season</div>
-      <p>${left} week${left === 1 ? '' : 's'} until round 1. ${deadlinePassed(career) ? 'The transfer window has shut; free agents can still sign.' : 'The transfer window is open: build the squad, sort the sponsor and set ticket prices.'}</p>
+      <p>${left} week${left === 1 ? '' : 's'} until round 1. ${shut ? 'The transfer window has shut; free agents can still sign.' : 'The transfer window is open.'}</p>
+      <div class="row-actions">${each(jobs, ([tab, label]) => `<button type="button" class="btn-secondary" data-action="tab" data-tab="${tab}">${esc(label)}</button>`)}</div>
       ${renderGoal(career)}
     </section>`;
   }

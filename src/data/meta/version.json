@@ -1,7 +1,12 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.18.3.0",
+  "version": "1.18.4.0",
   "notes": [
+    {
+      "version": "1.18.4.0",
+      "date": "2026-12-25",
+      "lines": ["Next week in pre-season tells you the week was played, and when deadline day or a visitor is waiting on Home.", "Home's pre-season card has a button for each job: sign players, pick a sponsor, set ticket prices, pick the team.", "The sponsor, ticket prices and academy come first on the Club screen."]
+    },
     {
       "version": "1.18.3.0",
       "date": "2026-12-25",

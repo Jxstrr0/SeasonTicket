@@ -198,15 +198,16 @@ function renderRivals(career: Career): string {
   </section>`;
 }
 
+/** What the owner can decide comes first; how things stand comes after. */
 export function renderClub(career: Career, ui: UiState): string {
   return `<div class="club-grid">
     <div>
+      ${renderSponsor(career, ui)}
+      ${renderTickets(career)}
+      ${renderAcademy(career, ui)}
       ${renderStanding(career)}
       ${renderOngoing(career)}
       ${renderRivals(career)}
-      ${renderTickets(career)}
-      ${renderSponsor(career, ui)}
-      ${renderAcademy(career, ui)}
     </div>
     <div>${renderStaff(career, ui)}</div>
   </div>`;
