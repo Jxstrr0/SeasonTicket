@@ -154,6 +154,18 @@ describe('the live match screen (Stage 5.4)', () => {
     expect(soFar).toEqual(ids.map((p) => result.playerStats[p].rating));
   });
 
+  it('shows the shirts being worn beside the score, not the usual ones, on a colour clash', () => {
+    const career = kickedOff(34);
+    startUserMatch(career);
+    const { homeId, awayId } = career.liveMatch!.setup;
+    const club = (id: string) => career.season.league.teams.find((t) => t.id === id)!;
+    club(homeId).colors = { primary: '#0f7c8c', secondary: '#f4f4f4' };
+    club(awayId).colors = { primary: '#14532d', secondary: '#ffffff' };
+    const board = renderLive(career, initialUi());
+    expect(board).toContain('--c1:#0f7c8c;--c2:#f4f4f4');
+    expect(board).toContain('--c1:#ffffff;--c2:#14532d');
+  });
+
   it('says who won at full time, what it earned, and where that leaves the club', () => {
     const career = kickedOff(34);
     expect(standingText(career)).toBe('');
