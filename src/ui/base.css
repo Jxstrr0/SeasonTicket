@@ -827,9 +827,13 @@ label .field { color: var(--text); }
 .live-controls .segmented { flex: 0 1 auto; flex-wrap: nowrap; }
 .live-controls .seg { flex: 0 0 auto; padding: 8px 12px; }
 .play-btn { min-width: 96px; font-size: 1.1rem; }
-.sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sub-grid .pick { grid-template-columns: 1fr auto; }
-.sub-grid .pick-list { max-height: 300px; }
+.sub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* A name gets the whole first line, his energy sits under it: side by side, a narrow phone cut the number off.
+   No scroll box of its own: the list drew itself again on every tap and jumped back to the top. */
+.sub-grid .pick { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 8px; }
+.sub-grid .pick-name { grid-column: 1 / -1; font-size: 0.92rem; overflow-wrap: anywhere; }
+.sub-grid .pick > .energy { grid-row: 2; }
+.sub-grid .pick-list { max-height: none; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .energy { grid-row: 1 / 3; grid-column: 2; font-weight: 700; font-variant-numeric: tabular-nums; }
 .energy-good { color: var(--win); }
 .energy-ok { color: var(--yellow); }
@@ -1196,7 +1200,6 @@ body.office-mode .topbar { backdrop-filter: none; }
 .lf-drawer-head { display: flex; align-items: center; gap: 8px; }
 .lf-drawer-head .segmented { flex: 1; }
 .lf-close { flex: none; min-width: 44px; padding: 0; }
-.lf-drawer .sub-grid .pick-list { max-height: none; }
 .lf-ft { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(420px, 80vw); }
 
 /* Story events (Stage 6) */
