@@ -8,13 +8,14 @@
 import { fixtureBadge, type Career } from '../../../sim/career';
 import { MATCH_TUNING } from '../../../sim/data';
 import type { MatchState, SideState } from '../../../sim/match/state';
-import type { Player } from '../../../sim/types';
+import type { Player, Team } from '../../../sim/types';
 import { coachInCharge, injuredOnPitch, userSide } from '../../../game/matchday';
 import { clubLabel, kit, team, weatherLabel } from '../../format';
 import { cls, each, esc, num } from '../../html';
 import { guideText } from '../../career/liveGuide';
 import { findMatch } from '../../model';
 import { LIVE_SPEEDS, PITCH_SPEEDS, type UiState } from '../../career/state';
+import { matchKits } from '../../pitch2d';
 import { renderEvent, renderStat, statRows, visibleEvents } from '../matchFeed';
 import { renderFlash } from './hub';
 import { renderFormationPicker, renderTacticsPanel } from './lineup';
@@ -54,19 +55,26 @@ function scoreText(ui: UiState, state: MatchState): string {
   return `${home}-${away}`;
 }
 
+/** The shirts as worn today: away changes on a colour clash, and these are the key to who is who on the pitch. */
+function shirts(home: Team, away: Team): [string, string] {
+  const [h, a] = matchKits({ home, away });
+  return [kit({ colors: { primary: h.fill, secondary: h.edge } }), kit({ colors: { primary: a.fill, secondary: a.edge } })];
+}
+
 function renderScoreboard(career: Career, ui: UiState, state: MatchState): string {
   const league = career.season.league;
   const home = team(league, state.setup.homeId);
   const away = team(league, state.setup.awayId);
   const pens = state.shootout ? `<div class="small">Penalties ${state.shootout.home}-${state.shootout.away}</div>` : '';
+  const [homeShirt, awayShirt] = shirts(home, away);
   return `<section class="card scoreboard">
-    <div class="sb-side home">${kit(home)}<span class="sb-name">${clubLabel(home)}</span></div>
+    <div class="sb-side home">${homeShirt}<span class="sb-name">${clubLabel(home)}</span></div>
     <div class="sb-mid">
       <div class="sb-score">${scoreText(ui, state)}</div>
       <div class="sb-clock">${esc(clock(state))}</div>
       ${pens}
     </div>
-    <div class="sb-side away"><span class="sb-name">${clubLabel(away)}</span>${kit(away)}</div>
+    <div class="sb-side away"><span class="sb-name">${clubLabel(away)}</span>${awayShirt}</div>
     <div class="sb-meta muted small">${esc(PERIOD_TEXT[state.period])} · ${esc(weatherLabel(state.setup.weather))} ${rivalPill(fixtureBadge(career, state.setup))}</div>
   </section>`;
 }
@@ -257,10 +265,11 @@ function renderScorePill(career: Career, ui: UiState, state: MatchState): string
   const home = team(league, state.setup.homeId);
   const away = team(league, state.setup.awayId);
   const pens = state.shootout ? ` <span class="small">(${state.shootout.home}-${state.shootout.away} pens)</span>` : '';
+  const [homeShirt, awayShirt] = shirts(home, away);
   return `<div class="lf-score" role="status" aria-label="Score">
-    ${kit(home)}<span class="lf-short">${esc(home.shortName)}</span>
+    ${homeShirt}<span class="lf-short">${esc(home.shortName)}</span>
     <strong class="lf-goals">${scoreText(ui, state)}</strong>${pens}
-    <span class="lf-short">${esc(away.shortName)}</span>${kit(away)}
+    <span class="lf-short">${esc(away.shortName)}</span>${awayShirt}
   </div>`;
 }
 

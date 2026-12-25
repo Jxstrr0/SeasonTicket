@@ -7,9 +7,9 @@ import type { League, MatchEvent, ScheduledMatch, Team, Weather } from '../sim/t
 import { esc, num, safeColor } from './html';
 
 /** A little shirt in the club's colours. */
-export function kit(team: Team): string {
-  const c1 = safeColor(team.colors.primary);
-  const c2 = safeColor(team.colors.secondary);
+export function kit({ colors }: { colors: Team['colors'] }): string {
+  const c1 = safeColor(colors.primary);
+  const c2 = safeColor(colors.secondary);
   return `<span class="kit" style="--c1:${c1};--c2:${c2}" aria-hidden="true"></span>`;
 }
 

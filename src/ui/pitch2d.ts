@@ -64,10 +64,12 @@ export function textOn(fill: string): string {
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#10131f' : '#ffffff';
 }
 
+type TeamColors = { primary: string; secondary: string };
+
 /** Home wears its first colours; away switches to its second colours on a clash. */
-export function matchKits(setup: SpatialSetup): [Kit, Kit] {
+export function matchKits(setup: { home: { colors: TeamColors }; away: { colors: TeamColors } }): [Kit, Kit] {
   // The colours come from the save (which may be an imported code): only plain hex gets through.
-  const clean = (c: { primary: string; secondary: string }) => ({ primary: safeColor(c.primary, '#223355'), secondary: safeColor(c.secondary, '#ffffff') });
+  const clean = (c: TeamColors) => ({ primary: safeColor(c.primary, '#223355'), secondary: safeColor(c.secondary, '#ffffff') });
   const h = clean(setup.home.colors);
   const a = clean(setup.away.colors);
   const home = { fill: h.primary, edge: h.secondary };
