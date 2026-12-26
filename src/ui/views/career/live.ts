@@ -117,11 +117,11 @@ export function renderDailyEnd(ui: UiState, extra = ''): string {
 }
 
 /** The first-match guide's line, with Play beside it once the change is made (the button may be scrolled away). */
-function renderGuide(ui: UiState): string {
-  const { guide, panel } = ui.live;
+function renderGuide(ui: UiState, state: MatchState): string {
+  const { guide, panel, running } = ui.live;
   if (!guide) return '';
   return `<section class="live-guide" role="status" aria-label="First match">
-    <p>${esc(guideText(guide, panel, !!ui.daily))}</p>
+    <p>${esc(guideText(guide, panel, !!ui.daily, running, state.minute > 0))}</p>
     ${guide === 'again' ? '<button type="button" class="guide-play" data-action="live-play">Play</button>' : ''}
     <button type="button" class="btn-secondary" data-action="guide-skip" aria-label="Close the first-match guide">${guide === 'look' ? 'Got it' : 'Skip'}</button>
   </section>`;
@@ -175,7 +175,7 @@ function renderControls(career: Career, ui: UiState, state: MatchState, changes:
   const speeds = live.pitch
     ? each(PITCH_SPEEDS, (s) => `<button type="button" class="${cls('seg', s.x === live.pitchSpeed && 'on')}" data-action="live-pitch-speed" data-x="${s.x}" aria-pressed="${s.x === live.pitchSpeed}">${esc(s.label)}</button>`)
     : each(LIVE_SPEEDS, (s) => `<button type="button" class="${cls('seg', s.ms === live.speed && 'on')}" data-action="live-speed" data-ms="${s.ms}" aria-pressed="${s.ms === live.speed}">${esc(s.label)}</button>`);
-  return `${renderGuide(ui)}${liveFlash(ui)}${pause}
+  return `${renderGuide(ui, state)}${liveFlash(ui)}${pause}
   <div class="live-controls">
     <button type="button" class="play-btn" data-action="${live.running ? 'live-pause' : 'live-play'}">${live.running ? 'Pause' : 'Play'}</button>
     <div class="segmented" role="group" aria-label="Speed">${speeds}</div>
@@ -311,7 +311,7 @@ function renderFull(career: Career, ui: UiState, state: MatchState, S: SideState
       </aside>`;
   return `<main class="shell live has-pitch is-full${panel === 'none' ? '' : ' drawer-open'}"${guideMark(ui)}>
     <div class="lf-stage"><div data-slot="live-2d"></div></div>
-    <div class="lf-top">${renderScorePill(career, ui, state)}${state.finished ? '' : renderGuide(ui) + liveFlash(ui)}${pause}</div>
+    <div class="lf-top">${renderScorePill(career, ui, state)}${state.finished ? '' : renderGuide(ui, state) + liveFlash(ui)}${pause}</div>
     ${buttons}
     ${drawer}
   </main>`;

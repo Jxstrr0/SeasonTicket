@@ -34,10 +34,11 @@ export function guideStep(step: GuideStep, now: GuideMoment): GuideStep | null {
   return step;
 }
 
-/** The line for a step; `panel` is the changes panel that is open, if any. */
-export function guideText(step: GuideStep, panel: 'none' | 'subs' | 'tactics', daily: boolean): string {
+/** The line for a step; `panel` is the changes panel that is open, if any, `running` whether play is on, `started` whether it has kicked off. */
+export function guideText(step: GuideStep, panel: 'none' | 'subs' | 'tactics', daily: boolean, running = false, started = false): string {
   const t = tipsData.guide;
-  if (step === 'play') return daily ? t.playDaily : t.play;
-  if (step === 'change') return panel === 'none' ? t.change : t[panel];
+  if (step === 'play') return daily ? t.playDaily : started ? t.playOn : t.play;
+  // The owner may play on before changing anything: then play has not stopped (1.18.6.0).
+  if (step === 'change') return panel !== 'none' ? t[panel] : running ? t.changeOn : t.change;
   return t[step];
 }
