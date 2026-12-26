@@ -131,7 +131,7 @@ const PITCH_MAX_FRAME_S = 0.1;
 /** Taps closer together than this count as one (a double tap fires two clicks). */
 const CONFIRM_GAP_MS = 450;
 /** Taps that answer something or move the clock on, where the next thing to answer appears under the finger. */
-const STEP_ACTIONS = new Set(['event-choice', 'deadline-hour', 'deadline-call', 'live-play', 'live-pause', 'live-panel']);
+const STEP_ACTIONS = new Set(['next-week', 'event-choice', 'deadline-hour', 'deadline-call', 'live-play', 'live-pause', 'live-panel']);
 const BREAK_MS = atmosphereTuning.break.coachS * 1000;
 const POSITIONS: readonly Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 const DIAL_KEYS = ['mentality', 'pressing', 'defensiveLine', 'width', 'tempo', 'directness', 'timeWasting'] as const;
@@ -2201,6 +2201,8 @@ export class CareerApp {
     const preseason = career.phase === 'preseason';
     const results = await this.playWeek();
     if (this.career !== career) return;
+    // The second tap of a double tap can wait in line while the week plays: the gap starts once the week is over (1.18.6.0).
+    this.lastStepAt = performance.now();
     // The week failed and the career is back where it was: nothing new to save.
     if (!results) return this.render();
     this.ui.newsEdition = null;
