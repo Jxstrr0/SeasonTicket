@@ -52,7 +52,7 @@ function energy(S: SideState, id: string): string {
 function scoreText(ui: UiState, state: MatchState): string {
   const seen = ui.live.score;
   const [home, away] = seen && seen[0] + seen[1] > state.homeScore + state.awayScore ? seen : [state.homeScore, state.awayScore];
-  return `${home}-${away}`;
+  return `${num(home)}-${num(away)}`;
 }
 
 /** The shirts as worn today: away changes on a colour clash, and these are the key to who is who on the pitch. */
@@ -65,7 +65,7 @@ function renderScoreboard(career: Career, ui: UiState, state: MatchState): strin
   const league = career.season.league;
   const home = team(league, state.setup.homeId);
   const away = team(league, state.setup.awayId);
-  const pens = state.shootout ? `<div class="small">Penalties ${state.shootout.home}-${state.shootout.away}</div>` : '';
+  const pens = state.shootout ? `<div class="small">Penalties ${num(state.shootout.home)}-${num(state.shootout.away)}</div>` : '';
   const [homeShirt, awayShirt] = shirts(home, away);
   return `<section class="card scoreboard">
     <div class="sb-side home">${homeShirt}<span class="sb-name">${clubLabel(home)}</span></div>
@@ -264,7 +264,7 @@ function renderScorePill(career: Career, ui: UiState, state: MatchState): string
   const league = career.season.league;
   const home = team(league, state.setup.homeId);
   const away = team(league, state.setup.awayId);
-  const pens = state.shootout ? ` <span class="small">(${state.shootout.home}-${state.shootout.away} pens)</span>` : '';
+  const pens = state.shootout ? ` <span class="small">(${num(state.shootout.home)}-${num(state.shootout.away)} pens)</span>` : '';
   const [homeShirt, awayShirt] = shirts(home, away);
   return `<div class="lf-score" role="status" aria-label="Score">
     ${homeShirt}<span class="lf-short">${esc(home.shortName)}</span>

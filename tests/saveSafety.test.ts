@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import './helpers/quickCareer';
-import { C, advanceCareer, advanceToReview, continueToNextSeason, createCareer, matchLock, releasePlayer, signFreeAgent, squadOf, startUserMatch, type Career } from '../src/sim/career';
+import { C, advanceCareer, advanceToReview, continueToNextSeason, createCareer, matchLock, releasePlayer, signFreeAgent, squadOf, startUserMatch, stepLiveMinute, type Career } from '../src/sim/career';
 import { BACKUP_KEY, STORAGE_KEY, SaveError, backupSavedCareer, decodeSave, encodeSave, hasBackup, saveCareer, savedMark, swapBackup, type SaveStore } from '../src/game/save';
 import { careerProblem } from '../src/game/saveCheck';
 import { initialUi } from '../src/ui/career/state';
+import { renderLive } from '../src/ui/views/career/live';
 import { renderCareerTitle } from '../src/ui/views/career/title';
 import { playToEnd } from '../src/game/matchday';
 import { backupFileName, checkStorage, loadLastBackup, needsBackupReminder, noteBackup, readBackupFile, requestPersist, resetPersistAsk, storageLine } from '../src/ui/career/saveSafety';
@@ -150,6 +151,30 @@ describe('save check (Stage 7.8)', () => {
     const code = edited(career, (c) => (c.books[career.userTeamId].cash = 99_000_000));
     expect(decodeSave(code).books[career.userTeamId].cash).toBe(99_000_000);
   });
+});
+
+describe('a match in progress in a save (1.18.6.0)', () => {
+  it('loads a real one at any minute, and refuses one doctored to break the match screen', () => {
+    const career = newCareer();
+    while (career.phase === 'preseason') advanceCareer(career);
+    startUserMatch(career);
+    expect(careerProblem(career)).toBeNull();
+    for (let i = 0; i < 50; i++) stepLiveMinute(career);
+    expect(careerProblem(decodeSave(encodeSave(career)))).toBeNull();
+    const breaks: [string, (c: any) => void][] = [
+      ['a score that is markup', (c) => (c.liveMatch.homeScore = '<a href=x>')],
+      ['a home club not in the league', (c) => (c.liveMatch.setup.homeId = 'nobody')],
+      ['xG as words', (c) => (c.liveMatch.away.stats.xg = 'lots')],
+      ['a null event', (c) => c.liveMatch.events.push(null)],
+      ['a shoot-out score that is markup', (c) => (c.liveMatch.shootout = { home: '<b>', away: 0, kicks: 0 })],
+    ];
+    for (const [what, edit] of breaks) expect(() => decodeSave(edited(career, edit)), what).toThrow(SaveError);
+    playToEnd(career);
+    expect(careerProblem(decodeSave(encodeSave(career)))).toBeNull();
+    // The screen prints it as a number whatever it is.
+    career.liveMatch!.homeScore = '<a href=x>' as unknown as number;
+    expect(renderLive(career, { ...initialUi(), screen: 'live' })).not.toContain('<a href=x>');
+  }, 60_000);
 });
 
 describe('backup career (Stage 7.8)', () => {
