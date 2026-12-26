@@ -1,7 +1,20 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.18.5.1",
+  "version": "1.18.6.0",
   "notes": [
+    {
+      "version": "1.18.6.0",
+      "date": "2026-12-26",
+      "lines": [
+        "Cloud backup never writes over a career sent from another phone. It pauses and asks which one to keep.",
+        "A double tap on Next week plays one week, not two.",
+        "Raising the ticket price now always costs you fans, so the highest price is no longer the best one.",
+        "A player you signed in a transfer window can't be sold in the same one.",
+        "The coach picks your new signings until you move a player yourself.",
+        "On an upright phone the full-screen tactics fit, and menus stay where you scrolled them.",
+        "Updates download only what changed, and many smaller fixes."
+      ]
+    },
     {
       "version": "1.18.5.1",
       "date": "2026-12-25",
