@@ -107,10 +107,11 @@ function renderCloudImport(cloudText: string): string {
 }
 
 /** Load code over a saved career: say what goes where before anything changes (Stage 7.8). */
-function renderConfirm(incoming: { club: string; season: number }, saved: TitleState['saved'] & object): string {
+function renderConfirm(incoming: NonNullable<TitleState['confirm']>, saved: TitleState['saved'] & object): string {
+  // The week and the time it was sent tell an older copy of the same career from a newer one (1.18.6.0).
   return `<section class="card notice" role="alert">
       <div class="card-title">Replace your career?</div>
-      <p>The code holds <strong>${esc(incoming.club)}</strong>, season ${esc(incoming.season)}. It replaces <strong>${esc(saved.club)}</strong>, season ${esc(saved.season)}.</p>
+      <p>The code holds <strong>${esc(incoming.club)}</strong>, season ${esc(incoming.season)}${incoming.week ? `, ${esc(incoming.week)}` : ''}${incoming.sent ? ` (sent ${esc(incoming.sent)})` : ''}. It replaces <strong>${esc(saved.club)}</strong>, season ${esc(saved.season)}${incoming.savedWeek ? `, ${esc(incoming.savedWeek)}` : ''}.</p>
       <p class="muted small">${esc(saved.club)} is kept as a backup: you can bring it back from this screen.</p>
       <div class="row-actions">
         <button type="button" data-action="import-confirm">Replace and load</button>

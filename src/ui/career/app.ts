@@ -109,7 +109,7 @@ import { audioHub, type Bus, type Mix } from '../../render/audio/hub';
 import { UiSounds } from '../../render/audio/uiSounds';
 import { OfficeAudio } from '../../render/audio/officeAudio';
 import { cuesFor, type CueState } from './uiSound';
-import { Cloud, showCloudCode } from './cloud';
+import { Cloud, ago, showCloudCode } from './cloud';
 import { ON_ITCH } from '../onItch';
 import { STORAGE_KEY } from '../../game/save';
 import { officeVisitor } from './office';
@@ -279,7 +279,9 @@ export class CareerApp {
     restoreOnly: ON_ITCH,
   });
   /** A cloud copy being loaded: once its career is in, this phone backs up to the same cloud code. */
-  private pendingCloud: { code: string; savedAt: number } | null = null;
+  private pendingCloud: { code: string; savedAt: number; backup: string } | null = null;
+  /** The hub has said once this visit that cloud backup is waiting for a pick. */
+  private cloudTold = false;
   /** The backup reminder shows at most once per visit. */
   private nudged = false;
   /** When a confirm button was armed, and the last form sent: see CONFIRM_GAP_MS. */
@@ -1126,6 +1128,10 @@ export class CareerApp {
         return this.cloud.setOn(action === 'cloud-on');
       case 'cloud-now':
         return this.cloud.now();
+      case 'cloud-get':
+        return this.getOtherCloud();
+      case 'cloud-keep':
+        return this.cloud.keepThis();
       case 'cloud-copy':
         return this.copyCloudCode();
       case 'download-code':
@@ -1878,18 +1884,35 @@ export class CareerApp {
       this.ui.title.error = found.reason;
       return this.showTitleError();
     }
-    this.pendingCloud = { code: text, savedAt: found.savedAt };
+    this.pendingCloud = { code: text, savedAt: found.savedAt, backup: found.backup };
     // Someone else's data until decodeSave and its checks pass, like any pasted code.
     this.importText(found.backup);
   }
 
-  /** What the Saves screen shows about cloud backup. */
+  /** "Get that career": the copy another phone sent, through the title's check and "Replace your career?" like any cloud copy. */
+  private getOtherCloud(): void {
+    const { other, state } = this.cloud;
+    if (!other || !state.code) return;
+    this.save();
+    this.stopLoops();
+    this.refreshSummary();
+    this.ui.title.saves = true;
+    this.show('title');
+    this.pendingCloud = { code: state.code, savedAt: other.savedAt, backup: other.backup };
+    this.importText(other.backup);
+  }
+
+  /** "Lakehaven United, season 2, Week 14 · Round 12", for telling two careers apart. */
+  private careerName(c: Career): string {
+    return `${userTeam(c).name}, season ${c.season.league.season}, ${careerWeekLabel(c)}`;
+  }
+
   /** What the Saves card at the top of Settings and the menu says (shared Longlight layout, 1.6.0.0). */
   private savesView(): SavesView {
     const career = this.career;
     const cloud = this.cloud.state;
     const status = this.cloud.status();
-    const working = cloud.on && status !== 'Offline' && status !== 'Not sent';
+    const working = cloud.on && status !== 'Offline' && status !== 'Not sent' && status !== 'Paused';
     // The cloud counts as a place once a copy has gone up ("Backed up ...").
     const cloudOk = working && !!cloud.code && !!cloud.last;
     const made = career ? lastBackupText(career, this.lastBackup) : null;
@@ -1906,13 +1929,29 @@ export class CareerApp {
 
   private cloudView(): CloudView {
     const c = this.cloud.state;
-    return { on: c.on, status: this.cloud.status(), info: this.cloud.info(), code: c.code ? showCloudCode(c.code) : null, restoreOnly: this.cloud.restoreOnly };
+    const view: CloudView = { on: c.on, status: this.cloud.status(), info: this.cloud.info(), code: c.code ? showCloudCode(c.code) : null, restoreOnly: this.cloud.restoreOnly };
+    const other = this.cloud.other;
+    if (!other) return view;
+    let there = 'a career this version of the game can’t read';
+    try {
+      there = this.careerName(decodeSave(other.backup));
+    } catch {
+      // Damaged, or from a newer version: still theirs, so it is never written over without a pick.
+    }
+    if (other.savedAt) there += `, sent ${ago(other.savedAt)}`;
+    return { ...view, pick: { there, here: this.career ? this.careerName(this.career) : 'the saved career' } };
   }
 
   /** Redraws the cloud part of the Saves screen in place (a re-render would drop the code's selection). */
   private showCloud(): void {
     const box = this.root.querySelector<HTMLElement>('[data-cloud]');
     if (box && this.ui.screen === 'saveCode') box.innerHTML = renderCloud(this.cloudView());
+    // Out on the hub: say it once, or the owner plays on without a cloud copy and never knows.
+    else if (this.cloud.other && !this.cloudTold && this.ui.screen === 'hub') {
+      this.cloudTold = true;
+      this.ui.flash = { kind: 'error', text: 'Cloud backup is paused: another phone has sent a different career. Pick which one to keep under Menu, Cloud backup.' };
+      this.render();
+    }
   }
 
   private copyCloudCode(): void {
@@ -1958,7 +1997,13 @@ export class CareerApp {
     this.ui.title.error = null;
     if (this.ui.title.saved) {
       this.pendingImport = career;
-      this.ui.title.confirm = { club: userTeam(career).name, season: career.season.league.season };
+      this.ui.title.confirm = {
+        club: userTeam(career).name,
+        season: career.season.league.season,
+        week: careerWeekLabel(career),
+        ...(this.pendingCloud?.savedAt ? { sent: ago(this.pendingCloud.savedAt) } : {}),
+        ...(this.career ? { savedWeek: careerWeekLabel(this.career) } : {}),
+      };
       this.armedAt = performance.now();
       return this.render();
     }
@@ -1981,7 +2026,7 @@ export class CareerApp {
     this.ui.title.cloudText = '';
     this.ui.flash = { kind: 'ok', text: cloud ? (this.cloud.restoreOnly ? 'Loaded from the cloud.' : 'Loaded from the cloud. This phone now backs up to the same cloud code.') : 'Save code loaded.' };
     this.save();
-    if (cloud) this.cloud.adopt(cloud.code, cloud.savedAt);
+    if (cloud) this.cloud.adopt(cloud.code, cloud.savedAt, cloud.backup);
     this.refreshSummary();
     // The code came from somewhere the owner keeps it: that counts as a backup.
     this.noteBackedUp(career);
