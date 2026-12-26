@@ -368,6 +368,11 @@ export class CareerApp {
     root.addEventListener('change', (e) => this.onChange(e));
     document.addEventListener('visibilitychange', () => {
       const hidden = document.visibilityState === 'hidden';
+      // Without the pitch a match runs on a timer, which goes on out of sight: it waits, paused, for the owner to come back (1.18.6.0).
+      if (hidden && this.ui.live.running && !this.ui.live.pitch) {
+        this.livePause();
+        this.render();
+      }
       // A tab still on the title is not playing the career: it has nothing new to keep (1.2.5.0).
       if (hidden && this.ui.screen !== 'title') this.save();
       // Back in view: if another tab has played on since, carry on from its save.
