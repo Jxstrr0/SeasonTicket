@@ -17,7 +17,7 @@ import { defaultNames, homeNationId } from '../names';
 import type { Rng } from '../rng';
 import type { Player, Position, Team } from '../types';
 import { playerPayroll, spendingLimits } from './books';
-import { aiDealsRound, aiTransfer, buyAtFee, buyers, canLose, generateFreeAgent, sellAtFee, signFreeAgent, squadRole, wageDemand } from './market';
+import { aiDealsRound, aiTransfer, buyAtFee, buyers, canLose, generateFreeAgent, justSigned, sellAtFee, signFreeAgent, squadRole, wageDemand } from './market';
 import { reportStory } from './news';
 import { rivalsOf } from './rivalry';
 import { staffName } from './story';
@@ -214,7 +214,7 @@ const squadFull = (career: Career): boolean => squadOf(career, career.userTeamId
 const BUILD: Record<DeadlineKind, Builder> = {
   lateBid: (career, day, rng, call) => {
     const taken = busy(day);
-    const squad = squadOf(career, career.userTeamId).filter((p) => !taken.has(p.id) && !canLose(career, p) && !career.incomingBids.some((b) => b.playerId === p.id));
+    const squad = squadOf(career, career.userTeamId).filter((p) => !taken.has(p.id) && !canLose(career, p) && !justSigned(career, p.id) && !career.incomingBids.some((b) => b.playerId === p.id));
     if (squad.length === 0) return null;
     const player = rng.weighted(squad, (p) => Math.pow(Math.max(1, p.overall - 35), 2));
     const fee = roundMoney(player.value * rng.float(T.lateBid.share.min, T.lateBid.share.max), 5000);

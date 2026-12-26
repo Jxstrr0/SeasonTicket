@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import './helpers/quickCareer';
 import { C, advanceCareer, createCareer, setTicketPrice, startUserMatch, userFixture, type Career } from '../src/sim/career';
 import { fairPrice, priceAdjustedShare } from '../src/sim/career/books';
+import { bidForListed, bidForPlayer, offerToClubs, sellAtFee, signFreeAgent, userAskingPrice } from '../src/sim/career/market';
+import { careerRng } from '../src/sim/career';
 import { createBracket, scheduleQuarterFinals } from '../src/sim/playoffs';
 import type { MatchResult } from '../src/sim/types';
 import { renderNextMatch } from '../src/ui/views/career/home';
@@ -70,5 +72,37 @@ describe('ticket prices', () => {
     startUserMatch(career);
     expect(setTicketPrice(career, 120).ok).toBe(false);
     expect(career.books[club].ticketPrice).toBe(31);
+  });
+});
+
+describe('a player signed in a window', () => {
+  it("can't be sold in it, and can in the next one", () => {
+    const career = start(73);
+    const { league } = career.season;
+    const books = career.books[club];
+    books.cash = 20_000_000;
+    const best = league.freeAgentIds.map((id) => league.players[id]).sort((a, b) => b.overall - a.overall)[0];
+    expect(signFreeAgent(career, best.id, 3).ok).toBe(true);
+    const richest = league.teams.filter((t) => t.id !== club).sort((a, b) => career.books[b.id].cash - career.books[a.id].cash)[0];
+    // A bid that costs what the club asks always signs him.
+    const target = league.players[richest.playerIds.map((id) => league.players[id]).filter((p) => p.position !== 'GK').sort((a, b) => a.value - b.value)[0].id];
+    expect(bidForPlayer(career, target.id, userAskingPrice(career, target), 1).ok).toBe(true);
+    for (const id of [best.id, target.id]) {
+      const cash = books.cash;
+      expect(offerToClubs(career, id).message).toContain('joined you in this window');
+      expect(sellAtFee(career, id, richest.id, 100_000).ok).toBe(false);
+      expect(bidForListed(career, league.players[id], 1, careerRng(career, 'test'))).toBe(false);
+      expect(books.cash).toBe(cash);
+    }
+    // Everyone else is for sale as before, and so is he once the window's name changes.
+    const old = league.teams.find((t) => t.id === club)!.playerIds.map((id) => league.players[id]).find((p) => p.position === 'CM' && p.id !== best.id && p.id !== target.id)!;
+    expect(offerToClubs(career, old.id).ok).toBe(true);
+    career.phase = 'season';
+    career.season.week = C.calendar.midSeasonWindow[0];
+    expect(offerToClubs(career, target.id).ok).toBe(true);
+    // A save from before has no note: he counts as an old hand.
+    delete career.signedIn;
+    career.phase = 'preseason';
+    expect(offerToClubs(career, best.id).ok).toBe(true);
   });
 });

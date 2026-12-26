@@ -527,6 +527,8 @@ export interface Career {
   incomingBids: IncomingBid[];
   /** Asking price a club has countered with, by player id, valid until the window shuts. */
   counters: Record<string, number>;
+  /** Players signed in the latest window, with that window's key (market.ts, justSigned). Missing in saves from before 1.18.6.0. */
+  signedIn?: Record<string, string>;
   sponsorOffers: SponsorOffer[];
   /** Staff ids (teamId null) the user can hire. */
   staffPool: string[];
