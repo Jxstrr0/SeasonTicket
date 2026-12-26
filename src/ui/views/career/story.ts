@@ -7,7 +7,8 @@ const ROLE_LABELS = Object.fromEntries(Object.entries(officeTuning.visitors.role
 
 function deadlineText(career: Career, ev: StoryEvent): string {
   const left = ev.deadlineWeek - career.weekIndex;
-  return left <= 1 ? 'Decide this week, or the staff will.' : `Decide within ${left} weeks, or the staff will.`;
+  if (left === 1) return 'You have until next week, then the staff decide.';
+  return left <= 0 ? 'Decide this week, or the staff will.' : `Decide within ${left} weeks, or the staff will.`;
 }
 
 /** The scene: who came in, what they want, and the choices. `scene` is the office overlay version with a close button. */

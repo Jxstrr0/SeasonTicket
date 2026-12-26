@@ -1,13 +1,14 @@
 /** The bugs put right in 1.18.6.0, one test each. */
 import { describe, expect, it } from 'vitest';
 import './helpers/quickCareer';
-import { C, advanceCareer, createCareer, ensureUserSelection, setFormation, setStarter, setTactics, setTicketPrice, startUserMatch, userFixture, type Career } from '../src/sim/career';
+import { C, advanceCareer, createCareer, ensureUserSelection, setFormation, setStarter, setTactics, setTicketPrice, startStoryEvent, startUserMatch, userFixture, type Career } from '../src/sim/career';
 import { fairPrice, priceAdjustedShare } from '../src/sim/career/books';
 import { bidForListed, bidForPlayer, offerToClubs, sellAtFee, signFreeAgent, userAskingPrice } from '../src/sim/career/market';
 import { careerRng } from '../src/sim/career';
 import { createBracket, scheduleQuarterFinals } from '../src/sim/playoffs';
 import type { MatchResult } from '../src/sim/types';
 import { renderNextMatch } from '../src/ui/views/career/home';
+import { renderEventCard } from '../src/ui/views/career/story';
 
 const club = (C.tiers.normal.clubs as string[])[0];
 const start = (seed: number): Career => createCareer({ seed, teamId: club, tier: 'normal', homegrownRule: false });
@@ -141,5 +142,20 @@ describe('the eleven and a new signing', () => {
     const mine = starters.slice();
     expect(starSigned(picked)).toBe(false);
     expect(picked.userSelection!.lineup.starters).toEqual(mine);
+  });
+});
+
+describe('visitors', () => {
+  it('says "this week" only in the last week the owner has', () => {
+    const career = inSeason(75);
+    const ev = startStoryEvent(career, 'friendly-offer')!;
+    let last = '';
+    for (let i = 0; i < 10 && ev.answer === null; i++) {
+      last = renderEventCard(career, ev);
+      expect(last.includes('Decide this week')).toBe(ev.deadlineWeek <= career.weekIndex);
+      advanceCareer(career);
+    }
+    expect(ev.answer).not.toBeNull();
+    expect(last).toContain('Decide this week, or the staff will.');
   });
 });
