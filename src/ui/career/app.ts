@@ -403,7 +403,8 @@ export class CareerApp {
     }
     this.savedSeen = savedMark();
     this.refreshSummary();
-    this.ui.title.backup = hasBackup() ? loadBackupSummary() : null;
+    this.ui.title.hasBackup = hasBackup();
+    this.ui.title.backup = this.ui.title.hasBackup ? loadBackupSummary() : null;
   }
 
   /** True when another tab has saved the career since this tab last read or wrote it. */
@@ -440,6 +441,7 @@ export class CareerApp {
     if (!backupSavedCareer()) return;
     storeBackupSummary(saved);
     this.ui.title.backup = saved;
+    this.ui.title.hasBackup = true;
   }
 
   private restoreBackup(): void {
@@ -456,6 +458,7 @@ export class CareerApp {
     storeBackupSummary(putAside);
     // The Continue card now names the career that came back.
     this.ui.title.backup = putAside;
+    this.ui.title.hasBackup = hasBackup();
     this.show('title');
   }
 

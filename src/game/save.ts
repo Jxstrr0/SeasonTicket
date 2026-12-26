@@ -99,7 +99,10 @@ const MIGRATIONS: Record<number, Migration> = {
   },
 };
 
-export class SaveError extends Error {}
+export class SaveError extends Error {
+  /** A whole save, only from a newer version of the game than this one. */
+  newer = false;
+}
 
 function toBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -124,7 +127,11 @@ export function encodeSave(career: Career): string {
 /** Brings parsed save JSON up to the current version. */
 export function migrate(save: Record<string, unknown>): Career {
   let version = typeof save.version === 'number' ? save.version : 0;
-  if (version > CAREER_VERSION) throw new SaveError('This save comes from a newer version of the game. Reload the page to update, then try again.');
+  if (version > CAREER_VERSION) {
+    const err = new SaveError('This save comes from a newer version of the game. Reload the page to update, then try again.');
+    err.newer = true;
+    throw err;
+  }
   let data = save;
   while (version < CAREER_VERSION) {
     const step = MIGRATIONS[version];
@@ -222,12 +229,27 @@ export function saveCareer(career: Career, store: SaveStore | null = defaultStor
  */
 export const BACKUP_KEY = `${STORAGE_KEY}.backup`;
 
-/** Keeps the saved career as the backup. False if there is none, or it could not be kept. */
+/** True for a code nothing can be made of. One from a newer version of the game is whole. */
+function damaged(code: string): boolean {
+  try {
+    decodeSave(code);
+    return false;
+  } catch (err) {
+    return !(err instanceof SaveError && err.newer);
+  }
+}
+
+/**
+ * Keeps the saved career as the backup. False if there is none, or it could not be kept, or it is
+ * damaged and the backup there already is a good one (1.18.6.0).
+ */
 export function backupSavedCareer(store: SaveStore | null = defaultStore()): boolean {
   if (!store || savesFrozen()) return false;
   try {
     const code = store.getItem(STORAGE_KEY);
     if (!code) return false;
+    const kept = store.getItem(BACKUP_KEY);
+    if (kept && damaged(code) && !damaged(kept)) return false;
     store.setItem(BACKUP_KEY, code);
     return true;
   } catch {

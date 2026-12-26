@@ -34,6 +34,7 @@ export interface DailyButton {
 
 export function renderCareerTitle(title: TitleState, places?: number, daily?: DailyButton): string {
   const { saved, error, importText, backup, confirm, cloudText } = title;
+  const kept = !!backup || !!title.hasBackup;
   const savesOpen = !!title.saves || !!confirm;
   const head = `<header class="masthead">
       <h1>Season Ticket</h1>
@@ -46,7 +47,7 @@ export function renderCareerTitle(title: TitleState, places?: number, daily?: Da
     <section class="title-saves" aria-labelledby="title-saves-h">
       <div class="title-saves-head"><button type="button" class="btn-secondary" data-action="title-saves-close">‹ Back</button><h2 id="title-saves-h">Saves</h2></div>
       ${confirm && saved ? renderConfirm(confirm, saved) : renderImport(importText, !!saved) + renderCloudImport(cloudText)}
-      ${backup ? renderBackup(backup) : ''}
+      ${kept ? renderBackup(backup) : ''}
       <p class="muted small">Backup codes, backup files and cloud backup for the career in play are in Settings, under Saves.</p>
     </section>
   </main>`;
@@ -75,7 +76,7 @@ export function renderCareerTitle(title: TitleState, places?: number, daily?: Da
       <button type="button" data-action="settings">${ICON.settings}Settings</button>
       <button type="button" data-action="help">${ICON.help}Help</button>
     </nav>
-    ${backup ? `<p class="center muted small">${esc(backup.club)} is kept as a backup: bring it back from Saves.</p>` : ''}
+    ${kept ? `<p class="center muted small">${esc(backup?.club ?? 'Your earlier career')} is kept as a backup: bring it back from Saves.</p>` : ''}
     <footer class="title-foot">
       <p class="small">A Longlight Interactive game, made in Canada${LEAF} ·&nbsp;v${esc(GAME_VERSION)}</p>
       ${whyHtml('title') || supporterHtml('title')}
@@ -120,12 +121,13 @@ function renderConfirm(incoming: NonNullable<TitleState['confirm']>, saved: Titl
     </section>`;
 }
 
-function renderBackup(backup: NonNullable<TitleState['backup']>): string {
+/** The career put aside. There is no summary of one that was not opened before it was replaced (1.18.6.0). */
+function renderBackup(backup: TitleState['backup']): string {
   return `<div class="card continue-card backup-card">
-      ${renderCrest(backup.crest, 40)}
+      ${backup ? renderCrest(backup.crest, 40) : ''}
       <div class="continue-info">
-        <div class="card-title">Backup: ${esc(backup.club)}</div>
-        <div class="muted small">Season ${esc(backup.season)}. Put aside by the last code or new career. Bringing it back puts the current career aside instead.</div>
+        <div class="card-title">Backup: ${esc(backup?.club ?? 'Your earlier career')}</div>
+        <div class="muted small">${backup ? `Season ${esc(backup.season)}. ` : ''}Put aside by the last code or new career. Bringing it back puts the current career aside instead.</div>
       </div>
       <button type="button" class="btn-secondary" data-action="restore-backup">Bring it back</button>
     </div>`;

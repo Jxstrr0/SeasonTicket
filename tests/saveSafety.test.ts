@@ -3,6 +3,8 @@ import './helpers/quickCareer';
 import { C, advanceCareer, advanceToReview, continueToNextSeason, createCareer, matchLock, releasePlayer, signFreeAgent, squadOf, startUserMatch, type Career } from '../src/sim/career';
 import { BACKUP_KEY, STORAGE_KEY, SaveError, backupSavedCareer, decodeSave, encodeSave, hasBackup, saveCareer, savedMark, swapBackup, type SaveStore } from '../src/game/save';
 import { careerProblem } from '../src/game/saveCheck';
+import { initialUi } from '../src/ui/career/state';
+import { renderCareerTitle } from '../src/ui/views/career/title';
 import { playToEnd } from '../src/game/matchday';
 import { backupFileName, checkStorage, loadLastBackup, needsBackupReminder, noteBackup, readBackupFile, requestPersist, resetPersistAsk, storageLine } from '../src/ui/career/saveSafety';
 
@@ -174,6 +176,30 @@ describe('backup career (Stage 7.8)', () => {
     store.data[BACKUP_KEY] = 'ST1:broken';
     expect(swapBackup(store)).toBe(false);
     expect(store.data[STORAGE_KEY]).toBe(main);
+  });
+
+  it('never puts a damaged save in the place of a good backup (1.18.6.0)', () => {
+    const store = memoryStore();
+    const good = encodeSave(newCareer(1));
+    store.data[BACKUP_KEY] = good;
+    store.data[STORAGE_KEY] = encodeSave(newCareer(2)).slice(0, -50);
+    expect(backupSavedCareer(store)).toBe(false);
+    expect(store.data[BACKUP_KEY]).toBe(good);
+    // A whole one from a newer version of the game still goes there, and so does a damaged one with nothing to lose.
+    store.data[STORAGE_KEY] = edited(newCareer(2), (c) => (c.version = 999));
+    expect(backupSavedCareer(store)).toBe(true);
+    store.data[STORAGE_KEY] = 'ST1:broken';
+    delete store.data[BACKUP_KEY];
+    expect(backupSavedCareer(store)).toBe(true);
+  });
+
+  it('offers a backup back even when nothing is known about it (1.18.6.0)', () => {
+    const { title } = initialUi();
+    const html = renderCareerTitle({ ...title, saves: true, hasBackup: true });
+    expect(html).toContain('data-action="restore-backup"');
+    expect(html).toContain('Your earlier career');
+    expect(renderCareerTitle({ ...title, hasBackup: true })).toContain('Your earlier career is kept as a backup');
+    expect(renderCareerTitle({ ...title, saves: true })).not.toContain('restore-backup');
   });
 
   it('drops the backup rather than fail to save the career being played', () => {
