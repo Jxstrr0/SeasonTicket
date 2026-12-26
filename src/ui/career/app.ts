@@ -132,6 +132,8 @@ const PITCH_MAX_FRAME_S = 0.1;
 const CONFIRM_GAP_MS = 450;
 /** Taps that answer something or move the clock on, where the next thing to answer appears under the finger. */
 const STEP_ACTIONS = new Set(['next-week', 'event-choice', 'deadline-hour', 'deadline-call', 'live-play', 'live-pause', 'live-panel']);
+/** Boxes in the page that scroll by themselves, each with a name of its own (aria-label). */
+const SCROLL_BOXES = '.menu-sheet, .career-tabs, .lf-drawer';
 const BREAK_MS = atmosphereTuning.break.coachS * 1000;
 const POSITIONS: readonly Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 const DIAL_KEYS = ['mentality', 'pressing', 'defensiveLine', 'width', 'tempo', 'directness', 'timeWasting'] as const;
@@ -505,7 +507,9 @@ export class CareerApp {
     this.armBackupNudge();
     const html = this.view() + (this.ui.weekRun ? renderWeekRun(this.ui.weekRun) : '');
     const tip = this.pickTip(html);
+    const scrolled = this.innerScroll();
     this.uiLayer.innerHTML = tip ? html + renderTip(tip) : html;
+    this.restoreScroll(scrolled);
     // Room under the page for the tip card, so it never sits on top of the last button.
     const tipH = tip ? Math.ceil(this.uiLayer.querySelector('.tip-card')?.getBoundingClientRect().height ?? 0) : 0;
     document.documentElement.style.setProperty('--tip-h', `${tipH}px`);
@@ -519,6 +523,27 @@ export class CareerApp {
     this.syncUiSound(html);
     this.syncFullscreen();
     this.scheduleWarm();
+  }
+
+  /** Where the boxes that scroll by themselves are, by name: every render makes them new, back at the start (1.18.6.0). */
+  private innerScroll(): Map<string, { top: number; left: number; tab?: string }> {
+    const out = new Map<string, { top: number; left: number; tab?: string }>();
+    for (const box of this.uiLayer.querySelectorAll<HTMLElement>(SCROLL_BOXES)) {
+      out.set(box.getAttribute('aria-label') ?? '', { top: box.scrollTop, left: box.scrollLeft, tab: box.querySelector('.tab.active')?.textContent ?? undefined });
+    }
+    return out;
+  }
+
+  /** Puts them back where they were, and brings a tab that was just opened into view in its bar. */
+  private restoreScroll(was: ReturnType<CareerApp['innerScroll']>): void {
+    for (const box of this.uiLayer.querySelectorAll<HTMLElement>(SCROLL_BOXES)) {
+      const old = was.get(box.getAttribute('aria-label') ?? '');
+      if (old) box.scrollTo(old.left, old.top);
+      const tab = box.querySelector('.tab.active');
+      if (!tab || (old && old.tab === tab.textContent)) continue;
+      const [t, b] = [tab.getBoundingClientRect(), box.getBoundingClientRect()];
+      if (t.left < b.left || t.right > b.right) box.scrollLeft += t.left + t.width / 2 - (b.left + b.width / 2);
+    }
   }
 
   /**
