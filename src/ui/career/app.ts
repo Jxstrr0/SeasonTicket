@@ -828,6 +828,8 @@ export class CareerApp {
   /** Once the screen is idle, start the coming week's matches in the workers. */
   private scheduleWarm(): void {
     const career = this.career;
+    // Rescue the match is one match: the rest of its week is never played.
+    if (this.ui.daily) return;
     if (!career || career.phase !== 'season' || this.weeks.playing || this.warmTimer !== null) return;
     this.warmTimer = window.setTimeout(() => {
       this.warmTimer = null;
