@@ -1984,6 +1984,8 @@ export class CareerApp {
         this.ui.title.error = 'That file could not be read. Choose the .txt backup file the game saved.';
         return this.showTitleError();
       }
+      // A cloud copy that would not load may still be waiting here: this career is not it.
+      this.pendingCloud = null;
       this.importText(text);
     });
   }
