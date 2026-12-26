@@ -696,6 +696,8 @@ label .field { color: var(--text); }
   font-weight: 600;
   line-height: 1.15;
 }
+/* The pressed look must keep the shirt where it is, or it slides out from under the finger and the tap is lost (1.18.6.0). */
+.slot:active:not(:disabled) { transform: translate(-50%, calc(50% + 1px)); }
 .slot.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .slot.empty { border-style: dashed; color: var(--muted); }
 .slot.out { border-color: var(--loss); }
