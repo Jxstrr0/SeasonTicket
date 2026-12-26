@@ -65,7 +65,14 @@ function needsSponsor(career: Career): boolean {
   return !userBooks(career).sponsor && career.sponsorOffers.length > 0;
 }
 
-function renderNextMatch(career: Career): string {
+/** A bye: in the playoffs, not beaten, and no match this week (the top seeds skip the quarter-finals). */
+function hasBye(career: Career): boolean {
+  const { bracket } = career.season;
+  if (!bracket || bracket.championId || !bracket.seeds.includes(career.userTeamId)) return false;
+  return !bracket.quarterFinals.concat(bracket.semiFinals).some((m) => m.result && m.result.winnerId !== career.userTeamId && (m.homeId === career.userTeamId || m.awayId === career.userTeamId));
+}
+
+export function renderNextMatch(career: Career): string {
   const league = career.season.league;
   if (career.phase === 'preseason') {
     const left = C.calendar.preseasonWeeks - career.preseasonWeek + 1;
@@ -82,7 +89,7 @@ function renderNextMatch(career: Career): string {
   if (career.phase !== 'season') return '';
   const fixture = userFixture(career);
   if (!fixture) {
-    const out = career.season.phase === 'playoffs' ? 'Your season is over. Watch the playoffs play out.' : 'No match for you this week.';
+    const out = hasBye(career) ? 'You have a bye. Your semi-final is next week.' : career.season.phase === 'playoffs' ? 'Your season is over. Watch the playoffs play out.' : 'No match for you this week.';
     return `<section class="card"><div class="card-title">This week</div><p>${esc(out)}</p></section>`;
   }
   const home = fixture.homeId === career.userTeamId;
