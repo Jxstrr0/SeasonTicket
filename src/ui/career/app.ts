@@ -828,8 +828,8 @@ export class CareerApp {
    * below its numbers (two columns), often off screen; bring them up so the tap
    * visibly does something. In two columns the ground stays pinned meanwhile.
    */
-  private revealPicked(): void {
-    const panel = this.uiLayer.querySelector<HTMLElement>('.st-picked');
+  private revealPicked(what = '.st-picked'): void {
+    const panel = this.uiLayer.querySelector<HTMLElement>(what);
     if (!panel) return;
     if (panel.getBoundingClientRect().top > window.innerHeight * 0.6) {
       const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1355,7 +1355,8 @@ export class CareerApp {
       case 'slot': {
         const n = Number(d.slot);
         ui.lineupSlot = d.slot === '' || d.slot === undefined || !Number.isInteger(n) ? null : n;
-        return this.render();
+        this.render();
+        return this.revealPicked('.picker');
       }
       case 'pick-starter':
         if (ui.lineupSlot !== null && d.id) {

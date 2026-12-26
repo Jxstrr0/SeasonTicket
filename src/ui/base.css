@@ -964,7 +964,7 @@ body.office-mode .topbar { backdrop-filter: none; }
 .stadium-grid { display: grid; gap: 12px; align-items: start; }
 .stadium-grid > * { min-width: 0; }
 .st-side > * + * { margin-top: 12px; }
-.st-picked { scroll-margin-top: calc(var(--bar-h, 58px) + 8px); }
+.st-picked, .picker { scroll-margin-top: calc(var(--bar-h, 58px) + 8px); }
 .st-picked > .chip-row { margin-top: 0; }
 @media (min-width: 720px), (min-width: 560px) and (orientation: landscape) {
   .stadium-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
