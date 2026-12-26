@@ -14,6 +14,7 @@ import { repayDebt, spendingLimits } from './books';
 import { reportTransfer } from './news';
 import type { Career } from './types';
 import { OWNER_MEMORY, bidFactor, ownerMemory, sellFactor } from './rivalry';
+import { repickEleven } from './selection';
 import {
   C,
   addInbox,
@@ -147,6 +148,7 @@ export function movePlayer(career: Career, player: Player, toTeamId: string | nu
   }
   career.incomingBids = career.incomingBids.filter((b) => b.playerId !== player.id);
   delete career.counters[player.id];
+  if (toTeamId === career.userTeamId) repickEleven(career);
 }
 
 function scrubSelection(team: Team, playerId: string): void {

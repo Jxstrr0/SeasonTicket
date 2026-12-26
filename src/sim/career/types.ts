@@ -533,6 +533,8 @@ export interface Career {
   /** Staff ids (teamId null) the user can hire. */
   staffPool: string[];
   userSelection: TeamSelection | null;
+  /** The eleven and bench in userSelection are still the coach's pick: a new signing gets him to pick again. Gone once the owner moves a player. */
+  coachEleven?: boolean;
   delegation: Delegation;
   /** The user's match in progress, stepped by the match screen (as it stands; see live.ts). */
   liveMatch: MatchState | null;

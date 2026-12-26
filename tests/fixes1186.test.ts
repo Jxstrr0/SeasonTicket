@@ -1,7 +1,7 @@
 /** The bugs put right in 1.18.6.0, one test each. */
 import { describe, expect, it } from 'vitest';
 import './helpers/quickCareer';
-import { C, advanceCareer, createCareer, setTicketPrice, startUserMatch, userFixture, type Career } from '../src/sim/career';
+import { C, advanceCareer, createCareer, ensureUserSelection, setFormation, setStarter, setTactics, setTicketPrice, startUserMatch, userFixture, type Career } from '../src/sim/career';
 import { fairPrice, priceAdjustedShare } from '../src/sim/career/books';
 import { bidForListed, bidForPlayer, offerToClubs, sellAtFee, signFreeAgent, userAskingPrice } from '../src/sim/career/market';
 import { careerRng } from '../src/sim/career';
@@ -104,5 +104,42 @@ describe('a player signed in a window', () => {
     delete career.signedIn;
     career.phase = 'preseason';
     expect(offerToClubs(career, best.id).ok).toBe(true);
+  });
+});
+
+describe('the eleven and a new signing', () => {
+  /** Signs a free agent far better than anyone at the club, and says whether he starts. */
+  function starSigned(career: Career): boolean {
+    const { league } = career.season;
+    const star = league.freeAgentIds.map((id) => league.players[id]).find((p) => p.position === 'ST')!;
+    star.overall = 95;
+    for (const k of Object.keys(star.attributes) as (keyof typeof star.attributes)[]) star.attributes[k] = 95;
+    career.books[club].cash = 50_000_000;
+    expect(signFreeAgent(career, star.id, 3).ok).toBe(true);
+    const { starters, bench } = ensureUserSelection(career).lineup;
+    expect(new Set([...starters, ...bench]).size).toBe(starters.length + bench.length);
+    expect(starters).not.toContain('');
+    return starters.includes(star.id);
+  }
+
+  it('lets the coach pick again until the owner has moved a player', () => {
+    const looked = start(74);
+    ensureUserSelection(looked);
+    expect(starSigned(looked)).toBe(true);
+
+    // A dial or a new shape is not a pick: both stay, and the star still gets in.
+    const tuned = start(74);
+    setFormation(tuned, '3-5-2');
+    setTactics(tuned, { mentality: 5 });
+    expect(starSigned(tuned)).toBe(true);
+    expect(tuned.userSelection!.tactics.mentality).toBe(5);
+    expect(tuned.userSelection!.tactics.formationId).toBe('3-5-2');
+
+    const picked = start(74);
+    const { starters, bench } = ensureUserSelection(picked).lineup;
+    setStarter(picked, starters.length - 1, bench[bench.length - 1]);
+    const mine = starters.slice();
+    expect(starSigned(picked)).toBe(false);
+    expect(picked.userSelection!.lineup.starters).toEqual(mine);
   });
 });

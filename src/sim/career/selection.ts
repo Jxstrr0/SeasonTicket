@@ -31,8 +31,26 @@ export function coachSelection(career: Career, rng: Rng = careerRng(career, 'coa
 
 /** The user's saved selection, created from the coach's pick the first time it is needed. */
 export function ensureUserSelection(career: Career): TeamSelection {
-  if (!career.userSelection) career.userSelection = coachSelection(career);
-  return career.userSelection;
+  if (!career.userSelection) resetToCoach(career);
+  return career.userSelection!;
+}
+
+/**
+ * Someone joined the squad. If the owner never moved a player, the eleven is still the coach's, so he
+ * picks it again with the new man, in the shape and tactics as they stand. Looking at the Lineup tab
+ * used to fix the eleven, and a star signed after that never played (1.18.6.0).
+ */
+export function repickEleven(career: Career): void {
+  const sel = career.userSelection;
+  if (!sel || !career.coachEleven) return;
+  const players = career.season.league.players;
+  const formation = formationOf(sel.tactics.formationId);
+  const pool = squadOf(career, career.userTeamId).filter(available).map((p) => p.id);
+  const starters = assignToSlots(pool, formation, players, slotAbility);
+  const minimum = homegrownMinimumFor(career.homegrownRule) ?? 0;
+  if (minimum > 0) enforceHomegrown(starters, pool, formation, players, minimum);
+  sel.lineup = { starters, bench: [] };
+  repairSelection(career, sel);
 }
 
 /**
@@ -102,6 +120,7 @@ export function matchSelection(career: Career, rng: Rng, opponent: Team): TeamSe
   if (career.delegation.autoLineup) {
     const pick = coachSelection(career, rng, opponent);
     career.userSelection = pick;
+    career.coachEleven = true;
     return structuredClone(pick);
   }
   const selection = repairSelection(career, ensureUserSelection(career));
@@ -140,6 +159,7 @@ function meetHomegrownRule(career: Career, selection: TeamSelection): void {
 /** Puts a player in a starting slot. If he was already starting or on the bench, the two swap places. */
 export function setStarter(career: Career, slotIndex: number, playerId: string): void {
   const sel = ensureUserSelection(career);
+  delete career.coachEleven;
   const { starters, bench } = sel.lineup;
   const current = starters[slotIndex] ?? '';
   const fromSlot = starters.indexOf(playerId);
@@ -156,6 +176,7 @@ export function setStarter(career: Career, slotIndex: number, playerId: string):
 /** Adds or removes a player from the bench. */
 export function toggleBench(career: Career, playerId: string): void {
   const sel = ensureUserSelection(career);
+  delete career.coachEleven;
   const bench = sel.lineup.bench;
   const i = bench.indexOf(playerId);
   if (i >= 0) bench.splice(i, 1);
@@ -180,6 +201,7 @@ export function setTactics(career: Career, patch: Partial<Tactics>): void {
 /** Throws the saved selection away and takes the coach's pick. */
 export function resetToCoach(career: Career): void {
   career.userSelection = coachSelection(career);
+  career.coachEleven = true;
 }
 
 /** Domestic starters in the saved eleven, for the homegrown-rule warning. */
