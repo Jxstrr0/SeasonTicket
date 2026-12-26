@@ -1,7 +1,7 @@
 /** The bugs put right in 1.18.6.0, one test each. */
 import { describe, expect, it } from 'vitest';
 import './helpers/quickCareer';
-import { C, advanceCareer, createCareer, userFixture, type Career } from '../src/sim/career';
+import { C, advanceCareer, createCareer, setTicketPrice, startUserMatch, userFixture, type Career } from '../src/sim/career';
 import { fairPrice, priceAdjustedShare } from '../src/sim/career/books';
 import { createBracket, scheduleQuarterFinals } from '../src/sim/playoffs';
 import type { MatchResult } from '../src/sim/types';
@@ -57,5 +57,18 @@ describe('ticket prices', () => {
         expect(priceAdjustedShare(base, fair, fair)).toBe(base);
       }
     }
+  });
+
+  it('stay put while a home match is under way', () => {
+    const career = inSeason(72);
+    while (userFixture(career)?.homeId === club) advanceCareer(career);
+    startUserMatch(career);
+    expect(setTicketPrice(career, 30).ok).toBe(true);
+    career.liveMatch = null;
+    while (userFixture(career)?.homeId !== club) advanceCareer(career);
+    expect(setTicketPrice(career, 31).ok).toBe(true);
+    startUserMatch(career);
+    expect(setTicketPrice(career, 120).ok).toBe(false);
+    expect(career.books[club].ticketPrice).toBe(31);
   });
 });
