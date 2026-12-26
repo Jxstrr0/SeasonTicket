@@ -132,6 +132,8 @@ const PITCH_MAX_FRAME_S = 0.1;
 const CONFIRM_GAP_MS = 450;
 /** Taps that answer something or move the clock on, where the next thing to answer appears under the finger. */
 const STEP_ACTIONS = new Set(['next-week', 'event-choice', 'deadline-hour', 'deadline-call', 'live-play', 'live-pause', 'live-panel']);
+/** The text match waits this long at most for a finger or mouse button to come up: a minute drawn under it would swap the button and lose the click. */
+const PRESS_MS = 1000;
 /** Boxes in the page that scroll by themselves, each with a name of its own (aria-label). */
 const SCROLL_BOXES = '.menu-sheet, .career-tabs, .lf-drawer';
 const BREAK_MS = atmosphereTuning.break.coachS * 1000;
@@ -291,6 +293,8 @@ export class CareerApp {
   private lastForm = { name: '', at: 0 };
   /** When a story answer or the deadline clock last moved: the second tap of a double tap must not answer what replaced it. */
   private lastStepAt = 0;
+  /** When a button went down, until it comes up: see PRESS_MS. */
+  private pressedAt = -Infinity;
   /** When a tip card last closed: the rest of a double tap must not land on what was under it. */
   private tipClosedAt = -Infinity;
   /** Where the tip that just closed was: only a tap there can be the tail of a double tap. */
@@ -354,6 +358,9 @@ export class CareerApp {
     setCrashWhere(() => this.where());
     setCrashOnTitle(() => this.ui.screen === 'title');
     root.addEventListener('click', (e) => this.onClick(e));
+    root.addEventListener('pointerdown', () => (this.pressedAt = performance.now()));
+    // The click comes right after the button is up: let it land first.
+    for (const up of ['pointerup', 'pointercancel']) window.addEventListener(up, () => window.setTimeout(() => (this.pressedAt = -Infinity), 0));
     // Turning the phone changes how tall the top bar is.
     window.addEventListener('resize', () => this.syncOffice());
     root.addEventListener('submit', (e) => this.onSubmit(e));
@@ -2311,6 +2318,10 @@ export class CareerApp {
     const tick = (): void => {
       this.liveTimer = null;
       if (token !== this.runToken || this.career !== career || this.ui.screen !== 'live') return;
+      if (performance.now() - this.pressedAt < PRESS_MS) {
+        this.liveTimer = window.setTimeout(tick, 30);
+        return;
+      }
       this.resumeBreak(career);
       let pause: string | null = null;
       let brk = false;
