@@ -1,12 +1,30 @@
 /** The bugs put right in 1.18.6.0, one test each. */
 import { describe, expect, it } from 'vitest';
 import './helpers/quickCareer';
-import { C, advanceCareer, createCareer, ensureUserSelection, setFormation, setStarter, setTactics, setTicketPrice, startStoryEvent, startUserMatch, userFixture, type Career } from '../src/sim/career';
+import {
+  C,
+  advanceCareer,
+  answerEvent,
+  createCareer,
+  ensureUserSelection,
+  eventView,
+  setFormation,
+  setStarter,
+  setTactics,
+  setTicketPrice,
+  squadOf,
+  startStoryEvent,
+  startUserMatch,
+  userFixture,
+  weeklyStory,
+  type Career,
+} from '../src/sim/career';
 import { fairPrice, priceAdjustedShare } from '../src/sim/career/books';
 import { bidForListed, bidForPlayer, offerToClubs, sellAtFee, signFreeAgent, userAskingPrice } from '../src/sim/career/market';
 import { careerRng } from '../src/sim/career';
 import { createBracket, scheduleQuarterFinals } from '../src/sim/playoffs';
 import type { MatchResult } from '../src/sim/types';
+import { playToEnd } from '../src/game/matchday';
 import { renderNextMatch } from '../src/ui/views/career/home';
 import { renderEventCard } from '../src/ui/views/career/story';
 
@@ -158,4 +176,35 @@ describe('visitors', () => {
     expect(ev.answer).not.toBeNull();
     expect(last).toContain('Decide this week, or the staff will.');
   });
+
+  it('are never about a player on loan when they end in a sale or a new deal', () => {
+    const career = inSeason(76);
+    const best = squadOf(career, club).sort((a, b) => b.overall - a.overall);
+    for (const p of best.slice(0, 5)) career.loansIn.push({ playerId: p.id, fromTeamId: career.season.league.teams.find((t) => t.id !== club)!.id, wageShare: 1 });
+    career.story.timers.push({ id: 'st-test', week: career.weekIndex, kind: 'next', next: 'lender-star-sale', eventId: 'lender-visit', choiceId: 'x', playerId: null, amount: 0, baseline: 0, target: 0 });
+    weeklyStory(career);
+    const ev = career.story.events.find((e) => e.eventId === 'lender-star-sale');
+    expect(ev?.playerId).toBeTruthy();
+    expect(career.loansIn.map((l) => l.playerId)).not.toContain(ev!.playerId);
+  });
+
+  it('answered while a match is paused, count from the match after it', () => {
+    const career = inSeason(77);
+    while (userFixture(career)?.homeId !== club) advanceCareer(career);
+    startUserMatch(career);
+    const id = career.liveMatch!.home.onPitch[10];
+    const p = career.season.league.players[id];
+    answerEvent(career, startStoryEvent(career, 'dressing-room-row', id)!.id, 'discipline');
+    const gate = startStoryEvent(career, 'floodlight-failure')!;
+    const { week } = career.season;
+    answerEvent(career, gate.id, eventView(career, gate)!.choices.find((c) => /afternoon/i.test(c.label))!.id);
+    expect(career.story.gate!.week).toBeGreaterThan(week);
+    expect(userFixture(career)!.week).toBe(week);
+    playToEnd(career);
+    advanceCareer(career);
+    // Full time counted one off: he sits out the next one.
+    expect(p.suspensionMatches).toBe(1);
+    advanceCareer(career);
+    expect(p.suspensionMatches).toBe(0);
+  }, 60_000);
 });
