@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import './helpers/quickCareer';
 import { C, advanceCareer, createCareer, userFixture, type Career } from '../src/sim/career';
+import { fairPrice, priceAdjustedShare } from '../src/sim/career/books';
 import { createBracket, scheduleQuarterFinals } from '../src/sim/playoffs';
 import type { MatchResult } from '../src/sim/types';
 import { renderNextMatch } from '../src/ui/views/career/home';
@@ -40,5 +41,21 @@ describe('Home in the playoffs', () => {
     out.season.week = 34;
     expect(renderNextMatch(out)).toContain('Your season is over.');
     expect(renderNextMatch(quarterFinals(7))).toContain('Your season is over.');
+  });
+});
+
+describe('ticket prices', () => {
+  it('never pay more the further they go over the fair price', () => {
+    for (const team of start(71).season.league.teams) {
+      const fair = fairPrice(team);
+      for (const base of [C.tickets.minShare, 0.5, 0.9]) {
+        const gate = (price: number): number => price * priceAdjustedShare(base, price, fair);
+        expect(gate(20)).toBeLessThanOrEqual(gate(fair) + 1e-9);
+        expect(gate(60)).toBeLessThanOrEqual(gate(20) + 1e-9);
+        expect(gate(C.tickets.maxPrice)).toBeLessThanOrEqual(gate(60) + 1e-9);
+        // The fair price and anything under it fill the ground as they always did.
+        expect(priceAdjustedShare(base, fair, fair)).toBe(base);
+      }
+    }
   });
 });

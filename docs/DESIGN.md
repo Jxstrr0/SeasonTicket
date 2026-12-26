@@ -427,6 +427,7 @@ Owner's decisions (2026-10-18):
 - A shorter first pre-season (1.18.1.0, Kelbo, 2026-12-21: "shorten it to your recommended length"). A new career starts two weeks before round 1, not four: one week to settle the sponsor, prices and squad, then deadline week, then the first match. One week would have opened the game on deadline day. Later seasons and careers already under way keep four. The daily match still builds its career with four, so its days don't change.
 - Matches start at 16x (1.18.5.0, Kelbo, 2026-12-25). At 8x a full match on the pitch took about 11 minutes, half of a new player's first 20; at 16x it takes about 6. Every match starts there, and the speed buttons are unchanged.
 ---
+- Overpriced tickets no longer always pay (1.18.6.0, Kelbo, 2026-12-26). The crowd never fell below 15% of the ground whatever the price, so the dearest ticket earned the most at every club. The floor now shrinks with the price: `minShare` x min(1, fair price / price) in `priceAdjustedShare` (`src/sim/career/books.ts`). Fair prices, the elasticity and the 15% itself are unchanged.
 
 ## 16. Open items
 
