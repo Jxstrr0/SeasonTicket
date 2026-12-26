@@ -121,7 +121,7 @@ function renderGuide(ui: UiState, state: MatchState): string {
   const { guide, panel, running } = ui.live;
   if (!guide) return '';
   return `<section class="live-guide" role="status" aria-label="First match">
-    <p>${esc(guideText(guide, panel, !!ui.daily, running, state.minute > 0))}</p>
+    <p>${esc(guideText(guide, panel, !!ui.daily, running, state.minute > 1))}</p>
     ${guide === 'again' ? '<button type="button" class="guide-play" data-action="live-play">Play</button>' : ''}
     <button type="button" class="btn-secondary" data-action="guide-skip" aria-label="Close the first-match guide">${guide === 'look' ? 'Got it' : 'Skip'}</button>
   </section>`;

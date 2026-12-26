@@ -24,9 +24,11 @@ import { bidForListed, bidForPlayer, offerToClubs, sellAtFee, signFreeAgent, use
 import { careerRng } from '../src/sim/career';
 import { createBracket, scheduleQuarterFinals } from '../src/sim/playoffs';
 import type { MatchResult } from '../src/sim/types';
-import { playToEnd } from '../src/game/matchday';
+import { playToEnd, stepLive } from '../src/game/matchday';
 import { renderNextMatch } from '../src/ui/views/career/home';
 import { renderEventCard } from '../src/ui/views/career/story';
+import { renderLive } from '../src/ui/views/career/live';
+import { initialUi } from '../src/ui/career/state';
 
 const club = (C.tiers.normal.clubs as string[])[0];
 const start = (seed: number): Career => createCareer({ seed, teamId: club, tier: 'normal', homegrownRule: false });
@@ -207,4 +209,16 @@ describe('visitors', () => {
     advanceCareer(career);
     expect(p.suspensionMatches).toBe(0);
   }, 60_000);
+});
+
+describe('the first-match guide', () => {
+  it('says to kick off only before the match has', () => {
+    const career = inSeason(75);
+    startUserMatch(career);
+    const ui = initialUi();
+    ui.live = { ...ui.live, guide: 'play' };
+    expect(renderLive(career, ui)).toContain('kick off');
+    for (let i = 0; i < 3; i++) stepLive(career);
+    expect(renderLive(career, ui)).toContain('carry on');
+  });
 });
