@@ -148,6 +148,11 @@ const hasEffect = (e: EventDef, key: string): boolean => e.choices.some((c) => c
 /** Events that can end the sponsor deal or lose the head coach: a chain step needs the same one. */
 const ABOUT_SPONSOR = new Set(EVENTS.filter((e) => hasEffect(e, 'dropSponsor')).map((e) => e.id));
 const ABOUT_COACH = new Set(EVENTS.filter((e) => hasEffect(e, 'coachLeaves')).map((e) => e.id));
+/** Events that put a player up for sale, themselves or a step later, or ask for a new contract: never about one on loan, who can have neither (1.18.6.0). */
+const LISTS_HIM = new Set(EVENTS.filter((e) => hasEffect(e, 'listPlayer')).map((e) => e.id));
+const ABOUT_OWN_PLAYER = new Set(
+  EVENTS.filter((e) => e.when.subject === 'starExpiring' || LISTS_HIM.has(e.id) || e.choices.some((c) => c.effects.some((x) => 'next' in x && LISTS_HIM.has(x.next)))).map((e) => e.id),
+);
 
 function loadEvents(files: readonly unknown[]): EventDef[] {
   const out: EventDef[] = [];
@@ -302,7 +307,7 @@ function drawEvents(career: Career): void {
     const pool = EVENTS.filter((e) => eligible(career, e));
     if (!pool.length) return;
     const def = rng.weighted(pool, (e) => e.weight ?? D.weight);
-    const subject = pickSubject(career, rng, def.when.subject);
+    const subject = pickSubject(career, rng, def);
     if (def.when.subject && !subject) continue;
     startEvent(career, def, rng, subject);
   }
@@ -377,7 +382,8 @@ function headCoachRating(career: Career): number {
 function nextHomeWeek(career: Career): number | null {
   if (career.phase !== 'season') return null;
   const state = career.season;
-  const m = state.schedule.matches.find((x) => !x.result && x.week > state.week - 1 && x.homeId === career.userTeamId);
+  // The crowd at a match under way is already in: the next one is what a visitor can still change (1.18.6.0).
+  const m = state.schedule.matches.find((x) => !x.result && x.week > state.week - (career.liveMatch ? 0 : 1) && x.homeId === career.userTeamId);
   return m ? m.week : null;
 }
 
@@ -422,9 +428,11 @@ function shareOf(career: Career, p: Player): number {
   return (career.playerSeason[p.id]?.apps ?? 0) / played;
 }
 
-function pickSubject(career: Career, rng: Rng, subject: Subject | undefined): Player | null {
+function pickSubject(career: Career, rng: Rng, def: EventDef): Player | null {
+  const subject = def.when.subject;
   if (!subject) return null;
-  const squad = squadOf(career, career.userTeamId).filter((p) => p.injuryWeeks <= 0);
+  const own = ABOUT_OWN_PLAYER.has(def.id);
+  const squad = squadOf(career, career.userTeamId).filter((p) => p.injuryWeeks <= 0 && !(own && career.loansIn.some((l) => l.playerId === p.id)));
   const byOverall = [...squad].sort((a, b) => b.overall - a.overall || (a.id < b.id ? -1 : 1));
   let pool: Player[];
   switch (subject) {
@@ -709,7 +717,8 @@ function applyEffects(career: Career, ev: StoryEvent, def: EventDef, choice: Eve
       addTimer(career, { week: career.weekIndex + e.weeks, kind: 'next', next: e.next, eventId: def.id, choiceId: choice.id, playerId: ev.playerId, amount: ev.amount, baseline: 0, target: 0, teamId: ev.teamId ?? null, person: ev.person, sponsor: books.sponsor?.brand ?? null, coachId: headCoachId(career) });
     } else if ('suspend' in e) {
       const p = ev.playerId ? career.season.league.players[ev.playerId] : undefined;
-      if (p && p.teamId === team.id) p.suspensionMatches += e.suspend;
+      // Full time counts one match off every ban, and a match under way was picked without this one: it needs one more to reach the next (1.18.6.0).
+      if (p && p.teamId === team.id) p.suspensionMatches += e.suspend + (career.liveMatch && p.suspensionMatches === 0 ? 1 : 0);
     } else if ('listPlayer' in e) {
       const p = ev.playerId ? career.season.league.players[ev.playerId] : undefined;
       if (p && p.teamId === team.id) bidForListed(career, p, e.listPlayer, careerRng(career, `story-list:${ev.id}`));
@@ -814,7 +823,7 @@ function runNext(career: Career, t: StoryTimer): void {
   if (career.story.events.some((o) => o.eventId === def.id && o.answer === null)) return;
   const rng = careerRng(career, `story-next:${t.id}`);
   // A step about a player the chain didn't have picks its own (the lenders' star sale).
-  const subject = p ?? pickSubject(career, rng, def.when.subject);
+  const subject = p ?? pickSubject(career, rng, def);
   if (def.when.subject && !subject) return;
   startEvent(career, def, rng, subject, { person: t.person ?? null, amount: t.amount, teamId: t.teamId ?? null });
 }

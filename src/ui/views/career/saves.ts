@@ -40,6 +40,19 @@ export interface CloudView {
   code: string | null;
   /** The itch.io copy: no switch, no code, no Back up now (see ../../career/cloud). */
   restoreOnly?: boolean;
+  /** Another phone's career is in the cloud: what each one is, in words, for the player to pick from. */
+  pick?: { there: string; here: string };
+}
+
+/** The two careers side by side in words, with a button for each. */
+function renderPick(pick: { there: string; here: string }): string {
+  return `<p class="small">In the cloud: <strong>${esc(pick.there)}</strong>.</p>
+      <p class="small">On this phone: <strong>${esc(pick.here)}</strong>.</p>
+      <div class="row-actions">
+        <button type="button" data-action="cloud-get">Get that career</button>
+        <button type="button" class="btn-secondary" data-action="cloud-keep">Keep this one</button>
+      </div>
+      <p class="muted small">Getting that career puts this one aside as a backup. Keeping this one replaces the copy in the cloud.</p>`;
 }
 
 /** The cloud part of the Saves screen; redrawn in place when a copy goes up. */
@@ -61,7 +74,7 @@ export function renderCloud(cloud: CloudView): string {
           ? `<div class="cloud-code"><span class="muted small">Your cloud code</span><b>${esc(cloud.code)}</b><button type="button" class="btn-secondary" data-action="cloud-copy">Copy</button></div>`
           : ''
       }
-      ${cloud.on ? '<div class="row-actions"><button type="button" class="btn-secondary" data-action="cloud-now">Back up now</button></div>' : ''}
+      ${cloud.pick ? renderPick(cloud.pick) : cloud.on ? '<div class="row-actions"><button type="button" class="btn-secondary" data-action="cloud-now">Back up now</button></div>' : ''}
       <p class="muted small">On a new phone, open the title screen and use Load from the cloud with this code.</p>`;
 }
 

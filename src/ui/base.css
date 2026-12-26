@@ -696,6 +696,8 @@ label .field { color: var(--text); }
   font-weight: 600;
   line-height: 1.15;
 }
+/* The pressed look must keep the shirt where it is, or it slides out from under the finger and the tap is lost (1.18.6.0). */
+.slot:active:not(:disabled) { transform: translate(-50%, calc(50% + 1px)); }
 .slot.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .slot.empty { border-style: dashed; color: var(--muted); }
 .slot.out { border-color: var(--loss); }
@@ -736,7 +738,7 @@ label .field { color: var(--text); }
 .bench-chip.on { background: rgba(140, 199, 255, 0.2); border-color: var(--accent-2); }
 
 .tactics-panel .check { margin-top: 6px; }
-.dials { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.dials { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
 .dial-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-bottom: 4px; font-weight: 600; }
 .dial-head .small { font-weight: 400; }
 .dial-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
@@ -962,7 +964,7 @@ body.office-mode .topbar { backdrop-filter: none; }
 .stadium-grid { display: grid; gap: 12px; align-items: start; }
 .stadium-grid > * { min-width: 0; }
 .st-side > * + * { margin-top: 12px; }
-.st-picked { scroll-margin-top: calc(var(--bar-h, 58px) + 8px); }
+.st-picked, .picker { scroll-margin-top: calc(var(--bar-h, 58px) + 8px); }
 .st-picked > .chip-row { margin-top: 0; }
 @media (min-width: 720px), (min-width: 560px) and (orientation: landscape) {
   .stadium-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -1199,6 +1201,12 @@ body.office-mode .topbar { backdrop-filter: none; }
 .drawer-open .lf-top { left: calc((100vw - min(440px, 52vw)) / 2); max-width: calc(100vw - min(440px, 52vw) - 16px); }
 .lf-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 52vw); padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 8px; background: rgba(9, 16, 12, 0.9); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .lf-drawer > * + * { margin-top: 8px; }
+/* Upright, half the width is too narrow for the five levels of a dial: the drawer comes up from the bottom, the match above it (1.18.6.0). */
+@media (orientation: portrait) {
+  .lf-drawer { top: auto; left: 0; width: auto; height: 58%; padding-left: max(8px, env(safe-area-inset-left)); }
+  .drawer-open .lf-stage { bottom: 58%; }
+  .drawer-open .lf-top { left: 50%; max-width: calc(100vw - 16px); }
+}
 .lf-drawer-head { display: flex; align-items: center; gap: 8px; }
 .lf-drawer-head .segmented { flex: 1; }
 .lf-close { flex: none; min-width: 44px; padding: 0; }

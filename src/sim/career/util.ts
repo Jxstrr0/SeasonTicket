@@ -88,12 +88,18 @@ export function seasonWeek(career: Career): number {
   return career.phase === 'season' ? career.season.week : 0;
 }
 
-export function transferWindowOpen(career: Career): boolean {
+/** The transfer window these weeks belong to ("<season>-pre" or "<season>-mid"), or null between windows. */
+export function windowKey(career: Career): string | null {
   const open = career.phase === 'preseason' || (career.phase === 'season' && C.calendar.midSeasonWindow.includes(career.season.week));
-  if (!open) return false;
+  return open ? `${career.season.league.season}-${career.phase === 'preseason' ? 'pre' : 'mid'}` : null;
+}
+
+export function transferWindowOpen(career: Career): boolean {
+  const key = windowKey(career);
+  if (!key) return false;
   // Deadline day shuts the window at 23:00, even with the rest of the week to play (deadline.ts).
   const day = career.deadline;
-  return !(day?.closed && day.key === `${career.season.league.season}-${career.phase === 'preseason' ? 'pre' : 'mid'}`);
+  return !(day?.closed && day.key === key);
 }
 
 /** Free agents can sign any time except the review and the playoff run-in. */

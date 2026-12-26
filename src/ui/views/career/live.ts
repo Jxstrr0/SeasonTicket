@@ -52,7 +52,7 @@ function energy(S: SideState, id: string): string {
 function scoreText(ui: UiState, state: MatchState): string {
   const seen = ui.live.score;
   const [home, away] = seen && seen[0] + seen[1] > state.homeScore + state.awayScore ? seen : [state.homeScore, state.awayScore];
-  return `${home}-${away}`;
+  return `${num(home)}-${num(away)}`;
 }
 
 /** The shirts as worn today: away changes on a colour clash, and these are the key to who is who on the pitch. */
@@ -65,7 +65,7 @@ function renderScoreboard(career: Career, ui: UiState, state: MatchState): strin
   const league = career.season.league;
   const home = team(league, state.setup.homeId);
   const away = team(league, state.setup.awayId);
-  const pens = state.shootout ? `<div class="small">Penalties ${state.shootout.home}-${state.shootout.away}</div>` : '';
+  const pens = state.shootout ? `<div class="small">Penalties ${num(state.shootout.home)}-${num(state.shootout.away)}</div>` : '';
   const [homeShirt, awayShirt] = shirts(home, away);
   return `<section class="card scoreboard">
     <div class="sb-side home">${homeShirt}<span class="sb-name">${clubLabel(home)}</span></div>
@@ -117,11 +117,11 @@ export function renderDailyEnd(ui: UiState, extra = ''): string {
 }
 
 /** The first-match guide's line, with Play beside it once the change is made (the button may be scrolled away). */
-function renderGuide(ui: UiState): string {
-  const { guide, panel } = ui.live;
+function renderGuide(ui: UiState, state: MatchState): string {
+  const { guide, panel, running } = ui.live;
   if (!guide) return '';
   return `<section class="live-guide" role="status" aria-label="First match">
-    <p>${esc(guideText(guide, panel, !!ui.daily))}</p>
+    <p>${esc(guideText(guide, panel, !!ui.daily, running, state.minute > 1))}</p>
     ${guide === 'again' ? '<button type="button" class="guide-play" data-action="live-play">Play</button>' : ''}
     <button type="button" class="btn-secondary" data-action="guide-skip" aria-label="Close the first-match guide">${guide === 'look' ? 'Got it' : 'Skip'}</button>
   </section>`;
@@ -175,7 +175,7 @@ function renderControls(career: Career, ui: UiState, state: MatchState, changes:
   const speeds = live.pitch
     ? each(PITCH_SPEEDS, (s) => `<button type="button" class="${cls('seg', s.x === live.pitchSpeed && 'on')}" data-action="live-pitch-speed" data-x="${s.x}" aria-pressed="${s.x === live.pitchSpeed}">${esc(s.label)}</button>`)
     : each(LIVE_SPEEDS, (s) => `<button type="button" class="${cls('seg', s.ms === live.speed && 'on')}" data-action="live-speed" data-ms="${s.ms}" aria-pressed="${s.ms === live.speed}">${esc(s.label)}</button>`);
-  return `${renderGuide(ui)}${liveFlash(ui)}${pause}
+  return `${renderGuide(ui, state)}${liveFlash(ui)}${pause}
   <div class="live-controls">
     <button type="button" class="play-btn" data-action="${live.running ? 'live-pause' : 'live-play'}">${live.running ? 'Pause' : 'Play'}</button>
     <div class="segmented" role="group" aria-label="Speed">${speeds}</div>
@@ -264,7 +264,7 @@ function renderScorePill(career: Career, ui: UiState, state: MatchState): string
   const league = career.season.league;
   const home = team(league, state.setup.homeId);
   const away = team(league, state.setup.awayId);
-  const pens = state.shootout ? ` <span class="small">(${state.shootout.home}-${state.shootout.away} pens)</span>` : '';
+  const pens = state.shootout ? ` <span class="small">(${num(state.shootout.home)}-${num(state.shootout.away)} pens)</span>` : '';
   const [homeShirt, awayShirt] = shirts(home, away);
   return `<div class="lf-score" role="status" aria-label="Score">
     ${homeShirt}<span class="lf-short">${esc(home.shortName)}</span>
@@ -311,7 +311,7 @@ function renderFull(career: Career, ui: UiState, state: MatchState, S: SideState
       </aside>`;
   return `<main class="shell live has-pitch is-full${panel === 'none' ? '' : ' drawer-open'}"${guideMark(ui)}>
     <div class="lf-stage"><div data-slot="live-2d"></div></div>
-    <div class="lf-top">${renderScorePill(career, ui, state)}${state.finished ? '' : renderGuide(ui) + liveFlash(ui)}${pause}</div>
+    <div class="lf-top">${renderScorePill(career, ui, state)}${state.finished ? '' : renderGuide(ui, state) + liveFlash(ui)}${pause}</div>
     ${buttons}
     ${drawer}
   </main>`;

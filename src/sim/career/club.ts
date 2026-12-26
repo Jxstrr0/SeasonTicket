@@ -26,6 +26,8 @@ const fail = (message: string): ClubResult => ({ ok: false, message });
 
 export function setTicketPrice(career: Career, price: number): ClubResult {
   if (!Number.isFinite(price)) return fail('Enter a ticket price.');
+  // The gate is counted after full time at the price that stands then, so it can't move once the crowd is in.
+  if (career.liveMatch?.setup.homeId === career.userTeamId) return fail('Prices are set for today. Change them after full time.');
   const value = Math.round(clamp(price, C.tickets.minPrice, C.tickets.maxPrice) * 2) / 2;
   userBooks(career).ticketPrice = value;
   return ok(`Tickets now cost $${value.toFixed(2)}.`);

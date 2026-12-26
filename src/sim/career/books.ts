@@ -24,10 +24,14 @@ export function fairPrice(team: Team): number {
   return Math.round((C.tickets.fairBase + C.tickets.fairPerMarket * team.marketSize) * 100) / 100;
 }
 
-/** Attendance share after the user's ticket price: dearer than fair empties seats, cheaper fills them. */
+/**
+ * Attendance share after the user's ticket price: dearer than fair empties seats, cheaper fills them.
+ * Some always come, but fewer the further the price is over fair: a floor that stood still made the
+ * dearest ticket earn the most (Kelbo, 26 December 2026).
+ */
 export function priceAdjustedShare(baseShare: number, price: number, fair: number): number {
   const ratio = fair / Math.max(C.tickets.minPrice, price);
-  return clamp(baseShare * Math.pow(ratio, C.tickets.elasticity), C.tickets.minShare, 1);
+  return clamp(baseShare * Math.pow(ratio, C.tickets.elasticity), C.tickets.minShare * Math.min(1, ratio), 1);
 }
 
 /** Yearly player payroll; loaned-in players count at the share the club pays. */

@@ -109,7 +109,7 @@ import { audioHub, type Bus, type Mix } from '../../render/audio/hub';
 import { UiSounds } from '../../render/audio/uiSounds';
 import { OfficeAudio } from '../../render/audio/officeAudio';
 import { cuesFor, type CueState } from './uiSound';
-import { Cloud, showCloudCode } from './cloud';
+import { Cloud, ago, showCloudCode } from './cloud';
 import { ON_ITCH } from '../onItch';
 import { STORAGE_KEY } from '../../game/save';
 import { officeVisitor } from './office';
@@ -131,7 +131,11 @@ const PITCH_MAX_FRAME_S = 0.1;
 /** Taps closer together than this count as one (a double tap fires two clicks). */
 const CONFIRM_GAP_MS = 450;
 /** Taps that answer something or move the clock on, where the next thing to answer appears under the finger. */
-const STEP_ACTIONS = new Set(['event-choice', 'deadline-hour', 'deadline-call', 'live-play', 'live-pause', 'live-panel']);
+const STEP_ACTIONS = new Set(['next-week', 'event-choice', 'deadline-hour', 'deadline-call', 'live-play', 'live-pause', 'live-panel']);
+/** The text match waits this long at most for a finger or mouse button to come up: a minute drawn under it would swap the button and lose the click. */
+const PRESS_MS = 1000;
+/** Boxes in the page that scroll by themselves, each with a name of its own (aria-label). */
+const SCROLL_BOXES = '.menu-sheet, .career-tabs, .lf-drawer';
 const BREAK_MS = atmosphereTuning.break.coachS * 1000;
 const POSITIONS: readonly Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 const DIAL_KEYS = ['mentality', 'pressing', 'defensiveLine', 'width', 'tempo', 'directness', 'timeWasting'] as const;
@@ -279,7 +283,9 @@ export class CareerApp {
     restoreOnly: ON_ITCH,
   });
   /** A cloud copy being loaded: once its career is in, this phone backs up to the same cloud code. */
-  private pendingCloud: { code: string; savedAt: number } | null = null;
+  private pendingCloud: { code: string; savedAt: number; backup: string } | null = null;
+  /** The hub has said once this visit that cloud backup is waiting for a pick. */
+  private cloudTold = false;
   /** The backup reminder shows at most once per visit. */
   private nudged = false;
   /** When a confirm button was armed, and the last form sent: see CONFIRM_GAP_MS. */
@@ -287,6 +293,8 @@ export class CareerApp {
   private lastForm = { name: '', at: 0 };
   /** When a story answer or the deadline clock last moved: the second tap of a double tap must not answer what replaced it. */
   private lastStepAt = 0;
+  /** When a button went down, until it comes up: see PRESS_MS. */
+  private pressedAt = -Infinity;
   /** When a tip card last closed: the rest of a double tap must not land on what was under it. */
   private tipClosedAt = -Infinity;
   /** Where the tip that just closed was: only a tap there can be the tail of a double tap. */
@@ -350,6 +358,9 @@ export class CareerApp {
     setCrashWhere(() => this.where());
     setCrashOnTitle(() => this.ui.screen === 'title');
     root.addEventListener('click', (e) => this.onClick(e));
+    root.addEventListener('pointerdown', () => (this.pressedAt = performance.now()));
+    // The click comes right after the button is up: let it land first.
+    for (const up of ['pointerup', 'pointercancel']) window.addEventListener(up, () => window.setTimeout(() => (this.pressedAt = -Infinity), 0));
     // Turning the phone changes how tall the top bar is.
     window.addEventListener('resize', () => this.syncOffice());
     root.addEventListener('submit', (e) => this.onSubmit(e));
@@ -357,6 +368,11 @@ export class CareerApp {
     root.addEventListener('change', (e) => this.onChange(e));
     document.addEventListener('visibilitychange', () => {
       const hidden = document.visibilityState === 'hidden';
+      // Without the pitch a match runs on a timer, which goes on out of sight: it waits, paused, for the owner to come back (1.18.6.0).
+      if (hidden && this.ui.live.running && !this.ui.live.pitch) {
+        this.livePause();
+        this.render();
+      }
       // A tab still on the title is not playing the career: it has nothing new to keep (1.2.5.0).
       if (hidden && this.ui.screen !== 'title') this.save();
       // Back in view: if another tab has played on since, carry on from its save.
@@ -368,6 +384,8 @@ export class CareerApp {
     // Longlight Supporter perks (./supporter.ts): draw again when the answer changes.
     onSupporter(() => this.render());
     void checkSupporter();
+    // A save that can't be read must never go up over the good copy.
+    if (this.career) this.cloud.resume();
   }
 
   // -------------------------------------------------------------------------
@@ -401,7 +419,8 @@ export class CareerApp {
     }
     this.savedSeen = savedMark();
     this.refreshSummary();
-    this.ui.title.backup = hasBackup() ? loadBackupSummary() : null;
+    this.ui.title.hasBackup = hasBackup();
+    this.ui.title.backup = this.ui.title.hasBackup ? loadBackupSummary() : null;
   }
 
   /** True when another tab has saved the career since this tab last read or wrote it. */
@@ -438,6 +457,7 @@ export class CareerApp {
     if (!backupSavedCareer()) return;
     storeBackupSummary(saved);
     this.ui.title.backup = saved;
+    this.ui.title.hasBackup = true;
   }
 
   private restoreBackup(): void {
@@ -454,6 +474,7 @@ export class CareerApp {
     storeBackupSummary(putAside);
     // The Continue card now names the career that came back.
     this.ui.title.backup = putAside;
+    this.ui.title.hasBackup = hasBackup();
     this.show('title');
   }
 
@@ -498,7 +519,9 @@ export class CareerApp {
     this.armBackupNudge();
     const html = this.view() + (this.ui.weekRun ? renderWeekRun(this.ui.weekRun) : '');
     const tip = this.pickTip(html);
+    const scrolled = this.innerScroll();
     this.uiLayer.innerHTML = tip ? html + renderTip(tip) : html;
+    this.restoreScroll(scrolled);
     // Room under the page for the tip card, so it never sits on top of the last button.
     const tipH = tip ? Math.ceil(this.uiLayer.querySelector('.tip-card')?.getBoundingClientRect().height ?? 0) : 0;
     document.documentElement.style.setProperty('--tip-h', `${tipH}px`);
@@ -512,6 +535,27 @@ export class CareerApp {
     this.syncUiSound(html);
     this.syncFullscreen();
     this.scheduleWarm();
+  }
+
+  /** Where the boxes that scroll by themselves are, by name: every render makes them new, back at the start (1.18.6.0). */
+  private innerScroll(): Map<string, { top: number; left: number; tab?: string }> {
+    const out = new Map<string, { top: number; left: number; tab?: string }>();
+    for (const box of this.uiLayer.querySelectorAll<HTMLElement>(SCROLL_BOXES)) {
+      out.set(box.getAttribute('aria-label') ?? '', { top: box.scrollTop, left: box.scrollLeft, tab: box.querySelector('.tab.active')?.textContent ?? undefined });
+    }
+    return out;
+  }
+
+  /** Puts them back where they were, and brings a tab that was just opened into view in its bar. */
+  private restoreScroll(was: ReturnType<CareerApp['innerScroll']>): void {
+    for (const box of this.uiLayer.querySelectorAll<HTMLElement>(SCROLL_BOXES)) {
+      const old = was.get(box.getAttribute('aria-label') ?? '');
+      if (old) box.scrollTo(old.left, old.top);
+      const tab = box.querySelector('.tab.active');
+      if (!tab || (old && old.tab === tab.textContent)) continue;
+      const [t, b] = [tab.getBoundingClientRect(), box.getBoundingClientRect()];
+      if (t.left < b.left || t.right > b.right) box.scrollLeft += t.left + t.width / 2 - (b.left + b.width / 2);
+    }
   }
 
   /**
@@ -784,6 +828,8 @@ export class CareerApp {
   /** Once the screen is idle, start the coming week's matches in the workers. */
   private scheduleWarm(): void {
     const career = this.career;
+    // Rescue the match is one match: the rest of its week is never played.
+    if (this.ui.daily) return;
     if (!career || career.phase !== 'season' || this.weeks.playing || this.warmTimer !== null) return;
     this.warmTimer = window.setTimeout(() => {
       this.warmTimer = null;
@@ -821,8 +867,8 @@ export class CareerApp {
    * below its numbers (two columns), often off screen; bring them up so the tap
    * visibly does something. In two columns the ground stays pinned meanwhile.
    */
-  private revealPicked(): void {
-    const panel = this.uiLayer.querySelector<HTMLElement>('.st-picked');
+  private revealPicked(what = '.st-picked'): void {
+    const panel = this.uiLayer.querySelector<HTMLElement>(what);
     if (!panel) return;
     if (panel.getBoundingClientRect().top > window.innerHeight * 0.6) {
       const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1076,6 +1122,7 @@ export class CareerApp {
         track('game_started', { how: 'continue', first: false });
         this.goHome();
         if (!this.followPhase()) this.show('hub');
+        this.tellCloudPaused();
         return;
       case 'import-confirm': {
         const pending = this.pendingImport;
@@ -1126,6 +1173,10 @@ export class CareerApp {
         return this.cloud.setOn(action === 'cloud-on');
       case 'cloud-now':
         return this.cloud.now();
+      case 'cloud-get':
+        return this.getOtherCloud();
+      case 'cloud-keep':
+        return this.cloud.keepThis();
       case 'cloud-copy':
         return this.copyCloudCode();
       case 'download-code':
@@ -1343,7 +1394,8 @@ export class CareerApp {
       case 'slot': {
         const n = Number(d.slot);
         ui.lineupSlot = d.slot === '' || d.slot === undefined || !Number.isInteger(n) ? null : n;
-        return this.render();
+        this.render();
+        return this.revealPicked('.picker');
       }
       case 'pick-starter':
         if (ui.lineupSlot !== null && d.id) {
@@ -1878,18 +1930,35 @@ export class CareerApp {
       this.ui.title.error = found.reason;
       return this.showTitleError();
     }
-    this.pendingCloud = { code: text, savedAt: found.savedAt };
+    this.pendingCloud = { code: text, savedAt: found.savedAt, backup: found.backup };
     // Someone else's data until decodeSave and its checks pass, like any pasted code.
     this.importText(found.backup);
   }
 
-  /** What the Saves screen shows about cloud backup. */
+  /** "Get that career": the copy another phone sent, through the title's check and "Replace your career?" like any cloud copy. */
+  private getOtherCloud(): void {
+    const { other, state } = this.cloud;
+    if (!other || !state.code) return;
+    this.save();
+    this.stopLoops();
+    this.refreshSummary();
+    this.ui.title.saves = true;
+    this.show('title');
+    this.pendingCloud = { code: state.code, savedAt: other.savedAt, backup: other.backup };
+    this.importText(other.backup);
+  }
+
+  /** "Lakehaven United, season 2, Week 14 · Round 12", for telling two careers apart. */
+  private careerName(c: Career): string {
+    return `${userTeam(c).name}, season ${c.season.league.season}, ${careerWeekLabel(c)}`;
+  }
+
   /** What the Saves card at the top of Settings and the menu says (shared Longlight layout, 1.6.0.0). */
   private savesView(): SavesView {
     const career = this.career;
     const cloud = this.cloud.state;
     const status = this.cloud.status();
-    const working = cloud.on && status !== 'Offline' && status !== 'Not sent';
+    const working = cloud.on && status !== 'Offline' && status !== 'Not sent' && status !== 'Paused';
     // The cloud counts as a place once a copy has gone up ("Backed up ...").
     const cloudOk = working && !!cloud.code && !!cloud.last;
     const made = career ? lastBackupText(career, this.lastBackup) : null;
@@ -1906,13 +1975,32 @@ export class CareerApp {
 
   private cloudView(): CloudView {
     const c = this.cloud.state;
-    return { on: c.on, status: this.cloud.status(), info: this.cloud.info(), code: c.code ? showCloudCode(c.code) : null, restoreOnly: this.cloud.restoreOnly };
+    const view: CloudView = { on: c.on, status: this.cloud.status(), info: this.cloud.info(), code: c.code ? showCloudCode(c.code) : null, restoreOnly: this.cloud.restoreOnly };
+    const other = this.cloud.other;
+    if (!other) return view;
+    let there = 'a career this version of the game can’t read';
+    try {
+      there = this.careerName(decodeSave(other.backup));
+    } catch {
+      // Damaged, or from a newer version: still theirs, so it is never written over without a pick.
+    }
+    if (other.savedAt) there += `, sent ${ago(other.savedAt)}`;
+    return { ...view, pick: { there, here: this.career ? this.careerName(this.career) : 'the saved career' } };
   }
 
   /** Redraws the cloud part of the Saves screen in place (a re-render would drop the code's selection). */
   private showCloud(): void {
     const box = this.root.querySelector<HTMLElement>('[data-cloud]');
     if (box && this.ui.screen === 'saveCode') box.innerHTML = renderCloud(this.cloudView());
+    else this.tellCloudPaused();
+  }
+
+  /** Out on the hub: said once a visit, or the owner plays on without a cloud copy and never knows. */
+  private tellCloudPaused(): void {
+    if (!this.cloud.other || this.cloudTold || this.ui.screen !== 'hub') return;
+    this.cloudTold = true;
+    this.ui.flash = { kind: 'error', text: 'Cloud backup is paused: another phone has sent a different career. Pick which one to keep under Menu, Cloud backup.' };
+    this.render();
   }
 
   private copyCloudCode(): void {
@@ -1936,6 +2024,8 @@ export class CareerApp {
         this.ui.title.error = 'That file could not be read. Choose the .txt backup file the game saved.';
         return this.showTitleError();
       }
+      // A cloud copy that would not load may still be waiting here: this career is not it.
+      this.pendingCloud = null;
       this.importText(text);
     });
   }
@@ -1958,7 +2048,13 @@ export class CareerApp {
     this.ui.title.error = null;
     if (this.ui.title.saved) {
       this.pendingImport = career;
-      this.ui.title.confirm = { club: userTeam(career).name, season: career.season.league.season };
+      this.ui.title.confirm = {
+        club: userTeam(career).name,
+        season: career.season.league.season,
+        week: careerWeekLabel(career),
+        ...(this.pendingCloud?.savedAt ? { sent: ago(this.pendingCloud.savedAt) } : {}),
+        ...(this.career ? { savedWeek: careerWeekLabel(this.career) } : {}),
+      };
       this.armedAt = performance.now();
       return this.render();
     }
@@ -1981,7 +2077,7 @@ export class CareerApp {
     this.ui.title.cloudText = '';
     this.ui.flash = { kind: 'ok', text: cloud ? (this.cloud.restoreOnly ? 'Loaded from the cloud.' : 'Loaded from the cloud. This phone now backs up to the same cloud code.') : 'Save code loaded.' };
     this.save();
-    if (cloud) this.cloud.adopt(cloud.code, cloud.savedAt);
+    if (cloud) this.cloud.adopt(cloud.code, cloud.savedAt, cloud.backup);
     this.refreshSummary();
     // The code came from somewhere the owner keeps it: that counts as a backup.
     this.noteBackedUp(career);
@@ -2156,6 +2252,8 @@ export class CareerApp {
     const preseason = career.phase === 'preseason';
     const results = await this.playWeek();
     if (this.career !== career) return;
+    // The second tap of a double tap can wait in line while the week plays: the gap starts once the week is over (1.18.6.0).
+    this.lastStepAt = performance.now();
     // The week failed and the career is back where it was: nothing new to save.
     if (!results) return this.render();
     this.ui.newsEdition = null;
@@ -2227,6 +2325,10 @@ export class CareerApp {
     const tick = (): void => {
       this.liveTimer = null;
       if (token !== this.runToken || this.career !== career || this.ui.screen !== 'live') return;
+      if (performance.now() - this.pressedAt < PRESS_MS) {
+        this.liveTimer = window.setTimeout(tick, 30);
+        return;
+      }
       this.resumeBreak(career);
       let pause: string | null = null;
       let brk = false;

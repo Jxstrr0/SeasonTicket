@@ -1,5 +1,6 @@
 /** Squad: every player at the club, with a detail panel for contracts, release and sale. */
 import {
+  justSigned,
   money,
   playerName,
   releaseCost,
@@ -83,9 +84,12 @@ function renderContract(career: Career, ui: UiState, p: Player): string {
         <button type="submit">Renew</button>
       </form>`
     : `<p class="muted small">Renewal talks open in the last year of the deal.</p>`;
-  const sell = transferWindowOpen(career)
-    ? confirmButton(ui, 'offer-player', p.id, 'Offer to other clubs')
-    : '<p class="muted small">You can offer this player to other clubs when the transfer window opens.</p>';
+  const fresh = justSigned(career, p.id);
+  const sell = fresh
+    ? `<p class="muted small">${esc(fresh)}</p>`
+    : transferWindowOpen(career)
+      ? confirmButton(ui, 'offer-player', p.id, 'Offer to other clubs')
+      : '<p class="muted small">You can offer this player to other clubs when the transfer window opens.</p>';
   return `${renew}
     <div class="row-actions">
       ${confirmButton(ui, 'release-player', p.id, `Release (costs ${money(releaseCost(p))})`)}

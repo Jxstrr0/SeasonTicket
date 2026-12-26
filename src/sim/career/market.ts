@@ -14,6 +14,7 @@ import { repayDebt, spendingLimits } from './books';
 import { reportTransfer } from './news';
 import type { Career } from './types';
 import { OWNER_MEMORY, bidFactor, ownerMemory, sellFactor } from './rivalry';
+import { repickEleven } from './selection';
 import {
   C,
   addInbox,
@@ -29,6 +30,7 @@ import {
   squadOf,
   transferWindowOpen,
   userBooks,
+  windowKey,
 } from './util';
 
 const T = C.transfers;
@@ -146,6 +148,7 @@ export function movePlayer(career: Career, player: Player, toTeamId: string | nu
   }
   career.incomingBids = career.incomingBids.filter((b) => b.playerId !== player.id);
   delete career.counters[player.id];
+  if (toTeamId === career.userTeamId) repickEleven(career);
 }
 
 function scrubSelection(team: Team, playerId: string): void {
@@ -187,6 +190,21 @@ export function canLose(career: Career, player: Player): string | null {
   if (player.position === 'GK' && goalkeepers(squad) <= T.minGoalkeepers) return `You need at least ${T.minGoalkeepers} goalkeepers.`;
   if (career.loansIn.some((l) => l.playerId === player.id)) return 'He is on loan; he goes back at the end of the season.';
   return null;
+}
+
+/** Notes a signing made in a transfer window; notes from older windows go. */
+function noteSigning(career: Career, playerId: string): void {
+  const key = windowKey(career);
+  if (key) career.signedIn = { ...Object.fromEntries(Object.entries(career.signedIn ?? {}).filter(([, k]) => k === key)), [playerId]: key };
+}
+
+/**
+ * Why he can't be sold yet, or null: a player signed in a window can't be sold in it (1.18.6.0).
+ * Buying a fringe player low and selling him the same week paid every time, for as long as you tapped.
+ */
+export function justSigned(career: Career, playerId: string): string | null {
+  const key = windowKey(career);
+  return key && career.signedIn?.[playerId] === key ? "He joined you in this window, so clubs won't buy him until the next one." : null;
 }
 
 function roomToSign(career: Career): string | null {
@@ -256,6 +274,7 @@ function completeBuy(career: Career, player: Player, fee: number, years: number)
   ownerMemory(career, seller.id, OWNER_MEMORY.buy);
   reportTransfer(career, { playerId: player.id, name: playerName(player), fromId: seller.id, toId: career.userTeamId, fee, how: 'fee' });
   movePlayer(career, player, career.userTeamId);
+  noteSigning(career, player.id);
   player.contract = { wage, years: clamp(Math.round(years), T.contractYears.min, T.contractYears.max) };
   addInbox(career, 'transfer', `Signed ${playerName(player)}`, `${playerName(player)} joins from ${seller.shortName} for ${money(fee)} on ${money(wage)} a season for ${player.contract.years} years.`);
   return { ok: true, message: `${playerName(player)} has signed.` };
@@ -280,6 +299,7 @@ export function signFreeAgent(career: Career, playerId: string, years: number): 
   if (wage > spendingLimits(career).maxWage) return fail(`His wage demand (${money(wage)}) is over the lenders' limit.`);
   reportTransfer(career, { playerId, name: playerName(player), fromId: null, toId: career.userTeamId, fee: 0, how: 'free' });
   movePlayer(career, player, career.userTeamId);
+  noteSigning(career, playerId);
   player.contract = { wage, years: clamp(Math.round(years), T.contractYears.min, T.contractYears.max) };
   addInbox(career, 'transfer', `Signed ${playerName(player)}`, `${playerName(player)} joins on a free, on ${money(wage)} a season.`);
   return { ok: true, message: `${playerName(player)} has signed.` };
@@ -396,7 +416,7 @@ export function offerToClubs(career: Career, playerId: string): DealResult {
   const player = career.season.league.players[playerId];
   if (!player || player.teamId !== career.userTeamId) return fail('He is not your player.');
   if (!transferWindowOpen(career)) return fail('The transfer window is shut.');
-  const blocked = canLose(career, player);
+  const blocked = canLose(career, player) ?? justSigned(career, playerId);
   if (blocked) return fail(blocked);
   const rng = careerRng(career, `offer:${playerId}`);
   const share = rng.float(T.offerToClubsShare.min, T.offerToClubsShare.max);
@@ -416,7 +436,7 @@ export function acceptBid(career: Career, bidId: string): DealResult {
     return fail('He is no longer yours to sell.');
   }
   if (!transferWindowOpen(career) && !bid.listed) return fail('The transfer window is shut.');
-  const blocked = canLose(career, player);
+  const blocked = canLose(career, player) ?? justSigned(career, player.id);
   if (blocked) return fail(blocked);
   const buyer = teamById(career.season.league, bid.fromTeamId);
   if (buyer.playerIds.length >= T.maxSquad) {
@@ -433,7 +453,7 @@ export function sellAtFee(career: Career, playerId: string, buyerId: string, fee
   const player = career.season.league.players[playerId];
   if (!player || player.teamId !== career.userTeamId) return fail('He is no longer yours to sell.');
   if (!transferWindowOpen(career)) return fail('The transfer window is shut.');
-  const blocked = canLose(career, player);
+  const blocked = canLose(career, player) ?? justSigned(career, playerId);
   if (blocked) return fail(blocked);
   const buyer = teamById(career.season.league, buyerId);
   if (buyer.playerIds.length >= T.maxSquad) return fail(`${buyer.shortName} have no room left.`);
@@ -484,7 +504,7 @@ export function weeklyMarket(career: Career): void {
 function maybeIncomingBid(career: Career, rng: Rng): void {
   if (!rng.chance(T.incomingBidsPerWeek)) return;
   const squad = squadOf(career, career.userTeamId).filter(
-    (p) => !career.loansIn.some((l) => l.playerId === p.id) && !career.incomingBids.some((b) => b.playerId === p.id),
+    (p) => !career.loansIn.some((l) => l.playerId === p.id) && !career.incomingBids.some((b) => b.playerId === p.id) && !justSigned(career, p.id),
   );
   if (squad.length === 0) return;
   const player = rng.weighted(squad, (p) => Math.pow(Math.max(1, p.overall - 35), 2));
@@ -502,6 +522,11 @@ function maybeIncomingBid(career: Career, rng: Rng): void {
 export function bidForListed(career: Career, player: Player, share: number, rng: Rng): boolean {
   if (career.incomingBids.some((b) => b.playerId === player.id)) return true;
   if (career.loansIn.some((l) => l.playerId === player.id)) return false; // on loan: not his to sell
+  const fresh = justSigned(career, player.id);
+  if (fresh) {
+    addInbox(career, 'bid', `No takers for ${playerName(player)}`, fresh);
+    return false;
+  }
   const base = roundMoney(player.value * share, 5000);
   const options = buyers(career, career.userTeamId, base);
   if (options.length === 0) {

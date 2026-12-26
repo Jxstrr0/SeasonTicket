@@ -30,13 +30,19 @@ describe('the first-match guide', () => {
   });
 
   it('has a short tap-only line for every step and panel', () => {
-    const lines = [guideText('play', 'none', false), guideText('play', 'none', true), guideText('watch', 'none', false), guideText('change', 'none', false), guideText('change', 'subs', false), guideText('change', 'tactics', false), guideText('again', 'tactics', false), guideText('look', 'none', false)];
+    const lines = [guideText('play', 'none', false), guideText('play', 'none', true), guideText('watch', 'none', false), guideText('change', 'none', false), guideText('change', 'subs', false), guideText('change', 'tactics', false), guideText('again', 'tactics', false), guideText('look', 'none', false), guideText('change', 'none', false, true), guideText('play', 'none', false, false, true)];
     expect(new Set(lines).size).toBe(lines.length);
     for (const l of lines) {
       expect(l.length).toBeLessThanOrEqual(90);
       expect(l).not.toMatch(/\b(click|hover|mouse)\b|—/i);
     }
     expect(tipsData.guide.watchMs).toBeGreaterThan(0);
+  });
+
+  it('never says play has stopped, or to kick off, when that is not so (1.18.6.0)', () => {
+    expect(guideText('change', 'none', false)).toContain('stopped');
+    expect(guideText('change', 'none', false, true)).not.toContain('stopped');
+    expect(guideText('play', 'none', false, false, true)).not.toContain('kick off');
   });
 
   it('keeps the match tips out of the way while it runs, while play runs and for the rest of that match', () => {

@@ -71,6 +71,14 @@ function resultProblem(v: unknown): boolean {
   return v.shootout !== null && v.shootout !== undefined && !wholes(v.shootout, ['home', 'away']);
 }
 
+/** The match in progress, as the match screen reads it: two clubs of this league, a score, a clock and what happened so far (1.18.6.0). */
+function liveProblem(v: unknown, teamIds: Set<string>): boolean {
+  if (!isObj(v) || !isObj(v.setup) || !teamIds.has(v.setup.homeId as string) || !teamIds.has(v.setup.awayId as string)) return true;
+  if (!wholes(v, ['homeScore', 'awayScore', 'minute', 'added']) || !objs(v.events)) return true;
+  if (![v.home, v.away].every((side) => isObj(side) && isObj(side.stats) && num(side.stats.xg))) return true;
+  return v.shootout !== null && v.shootout !== undefined && !wholes(v.shootout, ['home', 'away']);
+}
+
 const LEDGER_PARTS = ['income', 'spending', 'financing'] as const;
 
 function ledgerOk(v: unknown): boolean {
@@ -128,7 +136,6 @@ export function careerProblem(career: Career): string | null {
   if (!numRec(c.story.heat) || !numRec(c.story.mood) || !num(c.story.goodwill)) return 'story moods';
   for (const k of ['items', 'posts', 'wire'] as const) if (!objs(c.news[k])) return `news ${k}`;
   if (!isObj(c.replays.club) || !isObj(c.replays.round)) return 'replays';
-  if (c.liveMatch !== null && c.liveMatch !== undefined && !isObj(c.liveMatch)) return 'match in progress';
   const pick = c.userSelection;
   if (pick !== null && pick !== undefined && (!isObj(pick) || !isObj(pick.tactics) || !isObj(pick.lineup) || !strings(pick.lineup.starters) || !strings(pick.lineup.bench))) return 'your line-up';
   for (const k of ['loansIn', 'incomingBids', 'sponsorOffers', 'inbox', 'history'] as const) if (!objs(c[k])) return k;
@@ -168,6 +175,7 @@ export function careerProblem(career: Career): string | null {
     if (groundBad) return groundBad;
   }
   if (!teamIds.has(c.userTeamId)) return 'your club is missing';
+  if (c.liveMatch !== null && c.liveMatch !== undefined && liveProblem(c.liveMatch, teamIds)) return 'match in progress';
   const last = c.lastUserMatch;
   if (isObj(last) && (!teamIds.has(last.homeId as string) || !teamIds.has(last.awayId as string))) return 'last match clubs';
   for (const pid of league.freeAgentIds as string[]) if (!isObj(players[pid])) return `free agent ${pid}`;

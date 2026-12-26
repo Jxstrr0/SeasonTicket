@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import './helpers/quickCareer';
-import { C, advanceCareer, advanceToReview, continueToNextSeason, createCareer, matchLock, releasePlayer, signFreeAgent, squadOf, startUserMatch, type Career } from '../src/sim/career';
+import { C, advanceCareer, advanceToReview, continueToNextSeason, createCareer, matchLock, releasePlayer, signFreeAgent, squadOf, startUserMatch, stepLiveMinute, type Career } from '../src/sim/career';
 import { BACKUP_KEY, STORAGE_KEY, SaveError, backupSavedCareer, decodeSave, encodeSave, hasBackup, saveCareer, savedMark, swapBackup, type SaveStore } from '../src/game/save';
 import { careerProblem } from '../src/game/saveCheck';
+import { initialUi } from '../src/ui/career/state';
+import { renderLive } from '../src/ui/views/career/live';
+import { renderCareerTitle } from '../src/ui/views/career/title';
 import { playToEnd } from '../src/game/matchday';
 import { backupFileName, checkStorage, loadLastBackup, needsBackupReminder, noteBackup, readBackupFile, requestPersist, resetPersistAsk, storageLine } from '../src/ui/career/saveSafety';
 
@@ -150,6 +153,30 @@ describe('save check (Stage 7.8)', () => {
   });
 });
 
+describe('a match in progress in a save (1.18.6.0)', () => {
+  it('loads a real one at any minute, and refuses one doctored to break the match screen', () => {
+    const career = newCareer();
+    while (career.phase === 'preseason') advanceCareer(career);
+    startUserMatch(career);
+    expect(careerProblem(career)).toBeNull();
+    for (let i = 0; i < 50; i++) stepLiveMinute(career);
+    expect(careerProblem(decodeSave(encodeSave(career)))).toBeNull();
+    const breaks: [string, (c: any) => void][] = [
+      ['a score that is markup', (c) => (c.liveMatch.homeScore = '<a href=x>')],
+      ['a home club not in the league', (c) => (c.liveMatch.setup.homeId = 'nobody')],
+      ['xG as words', (c) => (c.liveMatch.away.stats.xg = 'lots')],
+      ['a null event', (c) => c.liveMatch.events.push(null)],
+      ['a shoot-out score that is markup', (c) => (c.liveMatch.shootout = { home: '<b>', away: 0, kicks: 0 })],
+    ];
+    for (const [what, edit] of breaks) expect(() => decodeSave(edited(career, edit)), what).toThrow(SaveError);
+    playToEnd(career);
+    expect(careerProblem(decodeSave(encodeSave(career)))).toBeNull();
+    // The screen prints it as a number whatever it is.
+    career.liveMatch!.homeScore = '<a href=x>' as unknown as number;
+    expect(renderLive(career, { ...initialUi(), screen: 'live' })).not.toContain('<a href=x>');
+  }, 60_000);
+});
+
 describe('backup career (Stage 7.8)', () => {
   it('puts the saved career aside, and a restore swaps the two so it can be undone', () => {
     const store = memoryStore();
@@ -174,6 +201,30 @@ describe('backup career (Stage 7.8)', () => {
     store.data[BACKUP_KEY] = 'ST1:broken';
     expect(swapBackup(store)).toBe(false);
     expect(store.data[STORAGE_KEY]).toBe(main);
+  });
+
+  it('never puts a damaged save in the place of a good backup (1.18.6.0)', () => {
+    const store = memoryStore();
+    const good = encodeSave(newCareer(1));
+    store.data[BACKUP_KEY] = good;
+    store.data[STORAGE_KEY] = encodeSave(newCareer(2)).slice(0, -50);
+    expect(backupSavedCareer(store)).toBe(false);
+    expect(store.data[BACKUP_KEY]).toBe(good);
+    // A whole one from a newer version of the game still goes there, and so does a damaged one with nothing to lose.
+    store.data[STORAGE_KEY] = edited(newCareer(2), (c) => (c.version = 999));
+    expect(backupSavedCareer(store)).toBe(true);
+    store.data[STORAGE_KEY] = 'ST1:broken';
+    delete store.data[BACKUP_KEY];
+    expect(backupSavedCareer(store)).toBe(true);
+  });
+
+  it('offers a backup back even when nothing is known about it (1.18.6.0)', () => {
+    const { title } = initialUi();
+    const html = renderCareerTitle({ ...title, saves: true, hasBackup: true });
+    expect(html).toContain('data-action="restore-backup"');
+    expect(html).toContain('Your earlier career');
+    expect(renderCareerTitle({ ...title, hasBackup: true })).toContain('Your earlier career is kept as a backup');
+    expect(renderCareerTitle({ ...title, saves: true })).not.toContain('restore-backup');
   });
 
   it('drops the backup rather than fail to save the career being played', () => {
