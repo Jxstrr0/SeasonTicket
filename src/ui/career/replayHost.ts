@@ -57,6 +57,8 @@ export class ReplayHost {
   private endMs = 0;
   /** Match time the view has reached (ms); the engine is at most one step ahead. */
   private viewMs = 0;
+  /** The moment on the 2D canvas now; -1 when it must be drawn again (a new size or match, or 3D in between). */
+  private drawnMs = -1;
   /** Set while fast-stepping to a moment. */
   private target: number | null = null;
   private playing = true;
@@ -123,7 +125,7 @@ export class ReplayHost {
     this.el.addEventListener('click', (e) => this.onClick(e));
     this.seek.addEventListener('change', () => this.seekTo(Number(this.seek.value)));
     this.seek.addEventListener('input', () => { this.clock.textContent = this.timeAt(Number(this.seek.value)); });
-    new ResizeObserver(() => this.view?.fit(this.wrap.clientWidth, this.wrap.clientHeight)).observe(this.wrap);
+    new ResizeObserver(() => this.fit()).observe(this.wrap);
   }
 
   /**
@@ -158,11 +160,16 @@ export class ReplayHost {
     if (this.m && this.phase === 'ready') this.atmosphere.attach(this.wrap, this.m);
     if (offered && choice?.want && this.m) this.three.attach(this.wrap, this.canvas, key, this.m, choice);
     else this.three.detach(this.wrap);
-    this.view?.fit(this.wrap.clientWidth, this.wrap.clientHeight);
+    this.fit();
     if (!this.raf) {
       this.lastFrame = 0;
       this.raf = requestAnimationFrame(this.frame);
     }
+  }
+
+  private fit(): void {
+    this.view?.fit(this.wrap.clientWidth, this.wrap.clientHeight);
+    this.drawnMs = -1;
   }
 
   // -------------------------------------------------------------------------
@@ -273,7 +280,13 @@ export class ReplayHost {
       this.banner.hidden = true;
     }
     const in3d = !!this.m && this.target === null && this.three.show(this.m, this.viewMs);
-    if (!in3d && this.m && this.view) this.view.draw(this.m, this.viewMs);
+    // Paused or over, nothing on the pitch moves: the last drawing stands.
+    if (in3d) this.drawnMs = -1;
+    if (!in3d && this.m && this.view && this.viewMs !== this.drawnMs) {
+      this.view.draw(this.m, this.viewMs);
+      // Finding a moment, the match runs on under a clock that stands still.
+      this.drawnMs = this.target === null ? this.viewMs : -1;
+    }
     if (m && this.phase === 'ready' && this.target === null) {
       const running = this.playing && !spatialFinished(m);
       this.atmosphere.show(m, in3d ? MatchTape.shown(this.viewMs) : this.viewMs, running, this.speed, now);
