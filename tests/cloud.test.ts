@@ -200,6 +200,20 @@ describe('cloud backup with two phones on one code', () => {
     a.cloud.setOn(false);
   });
 
+  it('sends at start-up what the last visit never got to send, and only that', async () => {
+    const world = phones();
+    const a = world.phone('ST1:week1');
+    a.cloud.adopt(CODE, 1, 'ST1:week1');
+    world.up = { code: 'ST1:week1', savedAt: 1 };
+    a.cloud.resume();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(world.up.code).toBe('ST1:week1');
+    const b = world.phone('ST1:week2');
+    b.cloud.adopt(CODE, 1, 'ST1:week1');
+    b.cloud.resume();
+    await vi.waitFor(() => expect(world.up?.code).toBe('ST1:week2'));
+  });
+
   it('names both careers and offers a button for each, as text only', () => {
     const html = renderCloud({ on: true, status: 'Paused', info: 'Paused.', code: 'K7QF-2MXP-9WCD-HT4R', pick: { there: '<b>Lakehaven</b>, season 2', here: 'Lakehaven, season 1' } });
     expect(html).toContain('data-action="cloud-get"');

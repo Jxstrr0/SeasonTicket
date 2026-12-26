@@ -370,6 +370,8 @@ export class CareerApp {
     // Longlight Supporter perks (./supporter.ts): draw again when the answer changes.
     onSupporter(() => this.render());
     void checkSupporter();
+    // A save that can't be read must never go up over the good copy.
+    if (this.career) this.cloud.resume();
   }
 
   // -------------------------------------------------------------------------
@@ -1081,6 +1083,7 @@ export class CareerApp {
         track('game_started', { how: 'continue', first: false });
         this.goHome();
         if (!this.followPhase()) this.show('hub');
+        this.tellCloudPaused();
         return;
       case 'import-confirm': {
         const pending = this.pendingImport;
@@ -1949,12 +1952,15 @@ export class CareerApp {
   private showCloud(): void {
     const box = this.root.querySelector<HTMLElement>('[data-cloud]');
     if (box && this.ui.screen === 'saveCode') box.innerHTML = renderCloud(this.cloudView());
-    // Out on the hub: say it once, or the owner plays on without a cloud copy and never knows.
-    else if (this.cloud.other && !this.cloudTold && this.ui.screen === 'hub') {
-      this.cloudTold = true;
-      this.ui.flash = { kind: 'error', text: 'Cloud backup is paused: another phone has sent a different career. Pick which one to keep under Menu, Cloud backup.' };
-      this.render();
-    }
+    else this.tellCloudPaused();
+  }
+
+  /** Out on the hub: said once a visit, or the owner plays on without a cloud copy and never knows. */
+  private tellCloudPaused(): void {
+    if (!this.cloud.other || this.cloudTold || this.ui.screen !== 'hub') return;
+    this.cloudTold = true;
+    this.ui.flash = { kind: 'error', text: 'Cloud backup is paused: another phone has sent a different career. Pick which one to keep under Menu, Cloud backup.' };
+    this.render();
   }
 
   private copyCloudCode(): void {

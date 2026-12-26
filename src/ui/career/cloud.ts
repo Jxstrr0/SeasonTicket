@@ -229,6 +229,19 @@ export class Cloud {
     if (this.timer === undefined) this.timer = setTimeout(() => void this.send(false), this.o.wait ?? 15000);
   }
 
+  /** At start-up: the game was closed before its last play went up (a save is too big to send as the page closes), so it goes now. */
+  resume(): void {
+    const c = this.state;
+    if (this.restoreOnly || !c.on) return;
+    let code: string | null;
+    try {
+      code = this.o.fingerprintOf ? this.o.fingerprintOf() : this.o.backup();
+    } catch {
+      code = null;
+    }
+    if (code && fingerprint(code) !== c.fp) this.soon();
+  }
+
   setOn(on: boolean): void {
     if (this.restoreOnly) return;
     this.state.on = on;
