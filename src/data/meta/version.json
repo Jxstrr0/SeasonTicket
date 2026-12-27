@@ -1,7 +1,12 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.18.6.0",
+  "version": "1.18.6.1",
   "notes": [
+    {
+      "version": "1.18.6.1",
+      "date": "2026-12-26",
+      "lines": ["Cloud backup: two phones backing up in the same moment can't replace each other's career any more."]
+    },
     {
       "version": "1.18.6.0",
       "date": "2026-12-26",

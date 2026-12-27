@@ -129,11 +129,12 @@ describe('cloud backup with two phones on one code', () => {
       if (init?.method === 'PUT') world.up = JSON.parse(init.body ?? '') as { code: string; savedAt: number };
       return Promise.resolve({ ok: !!world.up, status: world.up ? 200 : 404, json: () => Promise.resolve(world.up) });
     });
+    let made = 0;
+    const store = new Map<string, string>(); // each phone has a key of its own in it
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
     world.phone = (career) => {
       let now = career;
-      const store = new Map<string, string>();
-      vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
-      const cloud = new Cloud({ url: 'https://saves.example/', key: 'k', backup: () => now, wait: 1 });
+      const cloud = new Cloud({ url: 'https://saves.example/', key: `k${++made}`, backup: () => now, wait: 1 });
       void cloud.state;
       return {
         cloud,
