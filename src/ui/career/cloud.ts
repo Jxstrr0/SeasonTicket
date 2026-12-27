@@ -17,6 +17,12 @@
 // "Keep this one"). A send as the page closes can't wait for an answer, so it
 // only goes if a look a moment ago was clear.
 //
+// Two phones in the same second (1.18.6.1): every copy also says which copy it
+// means to replace (`over`: the service's own time on the one the look found,
+// or 0 for none). If another has arrived since, the service keeps that one and
+// answers 409. Nothing is lost: the cloud is looked at again, and the player is
+// asked if the new copy is another phone's.
+//
 // The cloud code: 16 letters and numbers made on this phone (about 79 bits,
 // so nobody can guess one). It is the only key to the copy, so it lives in
 // its own storage key on this phone only, like the Passport stamp: never in
@@ -35,6 +41,7 @@ const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no 0, 1, I, L or O to misread
 const KEEPALIVE_MAX = 60_000; // a keepalive request may carry about 64 KB at most
 const LOOKED_MS = 60_000; // how long one look at the cloud is trusted when the page closes
 const MAX_TIME = 8.64e15;
+const TRIED_MAX = 8; // unanswered sends remembered; more than one is already rare
 
 export interface CloudState {
   code: string | null;
@@ -42,7 +49,7 @@ export interface CloudState {
   last: number;
   /** The fingerprint of the copy in the cloud, as this phone last sent or loaded it. */
   fp: string;
-  /** The same for a send that never got an answer: it may be the copy up there. */
+  /** The same for sends that never got an answer: any of them may be the copy up there. Newest first, a space between. */
   tried?: string;
 }
 
@@ -112,6 +119,9 @@ export function fingerprint(str: string): string {
   return [h1, h2, h3, h4].map((h) => (h >>> 0).toString(16).padStart(8, '0')).join('');
 }
 
+/** The service's time on a copy, from its answer; null when it has none (then a send goes without `over`). */
+const stamp = (d: { receivedAt?: unknown } | null): number | null => (num(d?.receivedAt) && Number.isInteger(d.receivedAt) ? d.receivedAt : null);
+
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_TIME;
 
 /** This phone's cloud settings from storage text; anything odd reads as "off, no code". */
@@ -124,7 +134,7 @@ export function readCloudState(raw: string | null): CloudState {
   }
   const r = (o && typeof o === 'object' && !Array.isArray(o) ? o : {}) as Record<string, unknown>;
   const print = (v: unknown): string => (typeof v === 'string' ? v.replace(/[^0-9a-f]/g, '').slice(0, 32) : '');
-  const tried = print(r.tried);
+  const tried = typeof r.tried === 'string' ? (r.tried.match(/[0-9a-f]{32}/g) ?? []).slice(0, TRIED_MAX).join(' ') : '';
   return {
     code: cleanCloudCode(r.code),
     on: r.on === true,
@@ -151,6 +161,8 @@ export class Cloud {
   private force = false;
   /** When the copy in the cloud was last known to be this phone's own. */
   private clearAt = 0;
+  /** The service's time on that copy: what the next send may replace. 0: there is none. null: the service didn't say. */
+  private over: number | null = null;
   /** '', 'offline', 'failed', 'big' or 'other' (another phone's career is up there: see `other`) */
   error = '';
   /** The career another phone sent, while the player is asked which one to keep. */
@@ -197,8 +209,26 @@ export class Cloud {
     return this.s;
   }
 
-  private store(): void {
+  /** Every fingerprint this phone may have up there. A second tab keeps its own list, so what is stored counts too. */
+  private own(c: CloudState): string[] {
+    let raw: string | null;
+    try {
+      raw = localStorage.getItem(this.o.key);
+    } catch {
+      raw = null;
+    }
+    const stored = readCloudState(raw);
+    const lists = stored.code === c.code ? [c, stored] : [c];
+    return lists.flatMap((l) => [...(l.tried ?? '').split(' '), l.fp]).filter((fp) => fp);
+  }
+
+  /** `settled`: the copy up there is known to be `fp`, so older sends are forgotten. */
+  private store(settled = false): void {
     if (this.restoreOnly) return;
+    const c = this.state;
+    const tried = settled ? '' : [...new Set(this.own(c))].filter((fp) => fp !== c.fp).slice(0, TRIED_MAX).join(' ');
+    if (tried) c.tried = tried;
+    else delete c.tried;
     try {
       localStorage.setItem(this.o.key, JSON.stringify(this.state));
     } catch {
@@ -273,22 +303,44 @@ export class Cloud {
     this.now();
   }
 
-  /** Is the copy up there the one this phone sent (or is there none)? If not, it is kept in `other`. Throws when the cloud doesn't answer. */
-  private async look(c: CloudState): Promise<boolean> {
+  /** Is the copy up there one this phone sent, or the very one it is about to send (`next`), or is there none? If not, it is kept in `other`. Throws when the cloud doesn't answer. */
+  private async look(c: CloudState, next: string): Promise<boolean> {
     const r = await fetch(this.o.url + c.code, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    let over: number | null = 0;
     if (r.status !== 404) {
       if (!r.ok) throw new Error(`cloud ${r.status}`);
-      const d = (await r.json()) as { code?: unknown; savedAt?: unknown } | null;
+      const d = (await r.json()) as { code?: unknown; savedAt?: unknown; receivedAt?: unknown } | null;
+      over = stamp(d);
       if (typeof d?.code === 'string' && d.code) {
         const fp = fingerprint(d.code);
-        if (fp !== c.fp && fp !== c.tried) {
+        if (fp !== c.fp && [next, ...this.own(c)].includes(fp)) {
+          // A send whose answer was lost, or another tab's: the last copy known to be up there is now this one.
+          c.tried = `${c.fp} ${c.tried ?? ''}`;
+          c.fp = fp;
+        } else if (fp !== c.fp) {
           this.other = { backup: d.code, savedAt: num(d.savedAt) ? Math.min(d.savedAt, Date.now()) : 0 };
           return false;
         }
       }
     }
+    if (this.s !== c) return true; // another code was loaded meanwhile: this answer is about the old one
+    this.over = over;
     this.clearAt = Date.now();
     return true;
+  }
+
+  /** Looks at the cloud before a send, and pauses if another phone's career is there. True when this phone may go on. */
+  private async mayGo(c: CloudState, next: string): Promise<boolean> {
+    const mine = await this.look(c, next);
+    // Switched off, or another code loaded, while the cloud was answering: nothing to send under this one.
+    if (this.s !== c || !c.on) {
+      this.other = null;
+      return false;
+    }
+    if (mine) return true;
+    this.dirty = true;
+    this.error = 'other';
+    return false;
   }
 
   async send(leaving: boolean): Promise<void> {
@@ -323,6 +375,7 @@ export class Cloud {
     if (leaving && c.code && Date.now() - this.clearAt > LOOKED_MS) return; // not sure whose copy is up there: it goes next time
     if (!c.code) {
       c.code = newCloudCode();
+      this.over = 0; // just made, so nothing can be under it
       this.store();
     }
     this.dirty = false;
@@ -330,39 +383,36 @@ export class Cloud {
     const was = this.force;
     this.force = false;
     try {
-      if (!leaving) {
-        const mine = await this.look(c);
-        // Switched off, or another code loaded, while the cloud was answering: nothing to send under this one.
-        if (this.s !== c || !c.on) {
-          this.other = null;
-          return;
-        }
-        if (!mine) {
-          this.dirty = true;
-          this.error = 'other';
-          return;
-        }
-      }
-      c.tried = fp;
+      if (!leaving && !(await this.mayGo(c, fp))) return;
+      c.tried = `${fp} ${c.tried ?? ''}`;
       this.store();
       const r = await fetch(this.o.url + c.code, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ savedAt: Date.now(), code }),
+        body: JSON.stringify({ savedAt: Date.now(), code, ...(this.over === null ? {} : { over: this.over }) }),
         keepalive: leaving,
         cache: 'no-store',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
       });
+      if (this.s !== c) return; // another code was loaded meanwhile: this answer is about the old one
       if (r.status === 413) this.error = 'big';
-      else if (!r.ok) throw new Error(`cloud ${r.status}`);
+      else if (r.status === 409) {
+        // Another copy arrived first and was kept. Look at it: another phone's stops here for the player, this
+        // phone's own (a second tab, a send just before a reload) is replaced on the next quiet moment.
+        this.dirty = true;
+        this.force = was;
+        this.clearAt = 0;
+        if (await this.mayGo(c, fp)) this.timer ??= setTimeout(() => void this.send(false), this.o.wait ?? 15000);
+      } else if (!r.ok) throw new Error(`cloud ${r.status}`);
       else {
         c.last = Date.now();
         c.fp = fp;
-        delete c.tried;
         this.clearAt = c.last;
         this.error = '';
-        this.store();
+        this.store(true);
+        this.over = null;
+        this.over = stamp((await r.json().catch(() => null)) as { receivedAt?: unknown } | null);
       }
     } catch {
       this.dirty = true;
@@ -403,9 +453,10 @@ export class Cloud {
     // The game on this phone is now the copy in the cloud: nothing to send until it changes.
     this.s = { code, on: true, last: savedAt, fp: fingerprint(backup) };
     this.other = null;
+    this.clearAt = 0; // the last look was at another code, or at an older copy
     this.dirty = false;
     this.error = '';
-    this.store();
+    this.store(true);
     this.tell();
   }
 
