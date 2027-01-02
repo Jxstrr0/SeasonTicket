@@ -116,6 +116,7 @@ import { officeVisitor } from './office';
 import { HUB_TABS, LIVE_SPEEDS, MARKET_PAGE, PITCH_SPEEDS, STADIUM_PICKS, initialUi, storeHighlights, storeLiveFull, storeLivePitch, storeMatch3d, storeShowFps, storeMix, storeRadio, type HubTab, type LeagueTab, type LivePanel, type MarketView, type NewCareerDraft, type Screen, type StadiumPick, type UiState, type WeekRun } from './state';
 import { checkSupporter, onSupporter } from './supporter';
 import { setAnalytics, track } from './analytics';
+import { frameSeen, framesRest, stretchSmooth } from './smooth';
 import { safeColor } from '../html';
 import { reducedMotion } from '../../render/reducedMotion';
 import { MAX_TRIES, dailyKey, dailyNumber, resultOf, rescueTry, scoreFor, type Rescue } from '../../game/daily';
@@ -2235,7 +2236,8 @@ export class CareerApp {
         this.showWeekProgress(run);
       });
       // Play counts: a week finished (pre-season or season), and whether Sim to end played it.
-      if (results) track('week_played', { phase, to_end: toEnd });
+      // Since 1.19.1.0 also how smoothly the matches watched ran (one word, or left out) and the graphics quality.
+      if (results) track('week_played', { phase, to_end: toEnd, ...stretchSmooth(), tier: this.ui.quality });
       return results;
     } catch (err) {
       this.ui.flash = { kind: 'error', text: `The sim stopped: ${errorText(err)}` };
@@ -2382,11 +2384,14 @@ export class CareerApp {
     let last = 0;
     // A break with the head coach in charge: play waits until then (real time).
     let breakUntil = 0;
+    // Play counts: a fresh start never counts the wait before it as a slow second.
+    framesRest();
     const frame = (now: number): void => {
       this.liveRaf = 0;
       if (token !== this.runToken || this.career !== career || this.ui.screen !== 'live') return;
       const engine = liveOf(career);
       if (!engine) return;
+      frameSeen(now);
       const dt = last ? Math.min((now - last) / 1000, PITCH_MAX_FRAME_S) : 0;
       last = now;
       if (breakUntil) {

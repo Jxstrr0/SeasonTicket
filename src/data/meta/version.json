@@ -1,7 +1,15 @@
 {
   "_about": "The game's version, shown in the menu and in problem reports, and the 'What's new' list (newest first). Four numbers, Major.Minor.Patch.Build: Major = overhaul, Minor = feature batch, Patch = tweak or fix, Build = republish. Bump the version when a release changes what players see.",
-  "version": "1.19.0.0",
+  "version": "1.19.1.0",
   "notes": [
+    {
+      "version": "1.19.1.0",
+      "date": "2027-01-02",
+      "lines": [
+        "Add ?fps=1 to the game's address to see the frame rate and graphics quality on the 3D match.",
+        "The anonymous play counts now also say whether matches ran smoothly, okay or slowly, and which graphics quality was on."
+      ]
+    },
     {
       "version": "1.19.0.0",
       "date": "2027-01-02",
