@@ -52,7 +52,11 @@ function applyEntry(live: SpatialLive, e: LiveEntry): void {
   else sideState(live.state, e.side).aiControlled = e.ai;
 }
 
-/** Rebuild the engine from a record: the same start, the same minutes and frames, the same changes. */
+/**
+ * Rebuild the engine from a record: the same start, the same minutes and frames, the same changes.
+ * A record can come from anyone's save code, so one that asks for more than a match holds stops
+ * here (1.18.6.2), and the match carries on from its saved state instead.
+ */
 function replay(rec: LiveRecord, ctx: MatchContext): SpatialLive {
   const live = rec.base
     ? resumeSpatialLive(rec.base, ctx, { mode: 'fine', liveStats: true, spatial: rec.baseSpatial })
@@ -63,11 +67,12 @@ function replay(rec: LiveRecord, ctx: MatchContext): SpatialLive {
     while (k < log.length && log[k].step === step && (log[k].frame ?? 0) === frame) applyEntry(live, log[k++]);
   };
   for (let step = 0; ; step++) {
+    if (step > MAX_LIVE_STEPS) throw new Error('The match record is too long');
     due(step, 0);
     if (step >= rec.steps) {
       // The minute being played when the record was taken.
       for (let frame = 1; frame <= (rec.frames ?? 0); frame++) {
-        stepSpatialFrame(live);
+        if (stepSpatialFrame(live) !== null) throw new Error('The match record runs past its minute');
         due(step, frame);
       }
       break;

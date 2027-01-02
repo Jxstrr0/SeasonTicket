@@ -73,6 +73,25 @@ describe('the live match on the spatial engine', () => {
     expect(copy.liveMatch?.events).toEqual(career.liveMatch?.events);
   });
 
+  it('carries on from the saved state when the record asks for more than a match holds', () => {
+    const career = kickedOff(32);
+    startUserMatch(career);
+    for (let i = 0; i < 30; i++) stepLiveMinute(career);
+    for (let i = 0; i < 40; i++) stepLiveFrame(career);
+    const text = encodeSave(career);
+    for (const bend of [{ steps: 1e9 }, { frames: 1e9 }]) {
+      const copy = decodeSave(text);
+      Object.assign(copy.liveRecord!, bend);
+      const started = Date.now();
+      expect(liveOf(copy)).not.toBeNull();
+      // Not played through (that takes about a minute): the match was restarted from where it stood.
+      expect(Date.now() - started).toBeLessThan(15000);
+      expect(copy.liveRecord?.base).not.toBeNull();
+      expect(copy.liveRecord?.steps).toBe(0);
+      expect(copy.liveMatch?.events.length).toBe(career.liveMatch?.events.length);
+    }
+  });
+
   it('restarts a saved match from where it stood when the engine has changed', () => {
     const career = kickedOff(32);
     startUserMatch(career);
