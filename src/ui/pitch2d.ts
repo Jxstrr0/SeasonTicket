@@ -8,6 +8,7 @@
 import { markingPair, teamShapeInfo } from '../sim/spatial/engine';
 import { BALL_HELD, type SpatialMatch } from '../sim/spatial/state';
 import { PERSONS, ROLE, personOf, type Side, type SpatialPlayer, type SpatialSetup } from '../sim/spatial/types';
+import { colourBlindGap } from './colourSight';
 import { esc, safeColor } from './html';
 import { hermite, slopeFromSpeeds } from './motionCurve';
 
@@ -59,6 +60,11 @@ function colourGap(a: string, b: string): number {
   return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
 }
 
+/** Two shirts that are hard to tell apart, for anyone or for a player who mixes up red and green. */
+function clash(a: string, b: string): boolean {
+  return colourGap(a, b) < 110 || colourBlindGap(rgb(a), rgb(b)) < 25;
+}
+
 export function textOn(fill: string): string {
   const [r, g, b] = rgb(fill);
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#10131f' : '#ffffff';
@@ -74,8 +80,8 @@ export function matchKits(setup: { home: { colors: TeamColors }; away: { colors:
   const a = clean(setup.away.colors);
   const home = { fill: h.primary, edge: h.secondary };
   let away = { fill: a.primary, edge: a.secondary };
-  if (colourGap(home.fill, away.fill) < 110) away = { fill: a.secondary, edge: a.primary };
-  if (colourGap(home.fill, away.fill) < 110) {
+  if (clash(home.fill, away.fill)) away = { fill: a.secondary, edge: a.primary };
+  if (clash(home.fill, away.fill)) {
     const fill = textOn(home.fill) === '#ffffff' ? '#f4f5fa' : '#1b1f2e';
     away = { fill, edge: a.primary };
   }

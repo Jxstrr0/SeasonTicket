@@ -4,6 +4,7 @@
  * anyone who has asked their phone for less motion. It sits over the title screen, which
  * is already live underneath, so nothing waits for it.
  */
+import { reducedMotion } from '../../render/reducedMotion';
 import { longlightMark } from '../brand';
 
 const KEY = 'seasonticket.splash';
@@ -17,7 +18,7 @@ export function playSplash(): void {
   } catch {
     // No session storage: show it, it is short.
   }
-  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (reducedMotion()) return;
   const el = document.createElement('div');
   el.className = 'splash';
   el.setAttribute('role', 'presentation');

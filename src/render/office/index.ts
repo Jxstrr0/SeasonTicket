@@ -59,7 +59,7 @@ export interface OfficeHandle {
 
 const CAM = officeTuning.camera;
 /** Rough download sizes, for the loading bar. */
-const PROPS_BYTES = 3_300_000;
+const PROPS_BYTES = 2_150_000;
 
 const LABELS: Record<HotspotId, string> = {
   laptop: 'Finances',

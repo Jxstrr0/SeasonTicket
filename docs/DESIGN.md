@@ -428,6 +428,8 @@ Owner's decisions (2026-10-18):
 - Matches start at 16x (1.18.5.0, Kelbo, 2026-12-25). At 8x a full match on the pitch took about 11 minutes, half of a new player's first 20; at 16x it takes about 6. Every match starts there, and the speed buttons are unchanged.
 - Overpriced tickets no longer always pay (1.18.6.0, Kelbo, 2026-12-26). The crowd never fell below 15% of the ground whatever the price, so the dearest ticket earned the most at every club. The floor now shrinks with the price: `minShare` x min(1, fair price / price) in `priceAdjustedShare` (`src/sim/career/books.ts`). Fair prices, the elasticity and the 15% itself are unchanged.
 - A player signed in a transfer window can't be sold in it (1.18.6.0, Kelbo, 2026-12-26). Fringe players could be bought low and sold on the same week for endless money, and free agents signed for nothing fetched their full value the same minute. Clubs now wait for the next window: offers, bids and deadline-day calls all skip him (`justSigned` in `src/sim/career/market.ts`). He can still be released. Players signed before this version count as old hands.
+- Tabs at the bottom on an upright phone (1.19.0.0, 2027-01-02; Kelbo asked for an easier, faster game, the details are Claude's and he can veto any). The eleven tabs scrolled sideways at the top and about half of them were hidden; now they stand in two rows under the thumb. Away sides also change shirts when a red-green colour-blind player couldn't tell the two apart, in 15 of the 240 fixtures where they didn't before. Nothing about how matches play changed.
+
 ---
 
 ## 16. Open items

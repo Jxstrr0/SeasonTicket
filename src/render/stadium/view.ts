@@ -24,6 +24,7 @@ import {
 import tuning from '../../data/tuning/stadium.json';
 import { Assets } from '../assets';
 import { QUALITY_TIERS, type QualityTier } from '../quality';
+import { reducedMotion } from '../reducedMotion';
 import { END_FRONT, SIDE_FRONT } from './layout';
 import { buildStadiumModel, partOf, stadiumExtent } from './model';
 import { buildSurroundings, skyTexture } from './scenery';
@@ -121,6 +122,7 @@ export function createStadiumView(container: HTMLElement, opts: StadiumViewOptio
   scene.add(sky, sun, sun.target);
 
   let dirty = true;
+  const calm = reducedMotion();
   const model = buildStadiumModel(tier, {
     crowdCap: Math.round(VIEW.crowdCap * tier.crowdDensity),
     selfLit: VIEW.daySelfLit,
@@ -129,7 +131,7 @@ export function createStadiumView(container: HTMLElement, opts: StadiumViewOptio
     },
     anisotropy: Math.min(renderer.capabilities.getMaxAnisotropy(), tier.detail >= 2 ? 8 : 4),
     shadows,
-    animate: true,
+    animate: !calm,
   });
   const assets = new Assets(renderer);
   const surroundings = buildSurroundings(tier.detail, assets, () => {
@@ -376,7 +378,7 @@ export function createStadiumView(container: HTMLElement, opts: StadiumViewOptio
       return;
     }
     // Ease towards the goal (presets and focus turns).
-    const k = 1 - Math.exp(-dt * 6);
+    const k = calm ? 1 : 1 - Math.exp(-dt * 6);
     let easing = false;
     if (target.distanceToSquared(targetGoal) > 1e-4) {
       target.lerp(targetGoal, k);

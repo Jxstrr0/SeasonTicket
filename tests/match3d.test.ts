@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { setupWithBench } from './helpers/spatialFixtures';
+import clubs from '../src/data/clubs.json';
+import { colourBlindGap } from '../src/ui/colourSight';
 import { KEEPER_FILL, matchKits } from '../src/ui/pitch2d';
 import { sceneKits, sceneOf, shapeOverlay, shapeRows } from '../src/ui/career/match3d';
 import type { StadiumSnapshot } from '../src/render/stadium/types';
@@ -380,6 +382,19 @@ describe('3D tactics overlay', () => {
       expect(o.aimX!).toBeLessThan(105);
       // Each side's back line is in its own half at kick-off.
       expect(side === 0 ? o.aimX! < 52.5 : o.aimX! > 52.5).toBe(true);
+    }
+  });
+});
+
+describe('shirts on the pitch', () => {
+  it('can be told apart in every fixture, by a player who mixes up red and green too', () => {
+    const channels = (hex: string): [number, number, number] => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+    for (const home of clubs) {
+      for (const away of clubs) {
+        if (home === away) continue;
+        const [h, a] = matchKits({ home, away });
+        expect(colourBlindGap(channels(h.fill), channels(a.fill)), `${home.abbr} v ${away.abbr}`).toBeGreaterThanOrEqual(25);
+      }
     }
   });
 });

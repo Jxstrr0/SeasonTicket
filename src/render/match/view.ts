@@ -36,6 +36,7 @@ import stadiumTuning from '../../data/tuning/stadium.json';
 import atmosphere from '../../data/tuning/atmosphere.json';
 import { Assets } from '../assets';
 import { QUALITY_TIERS, type QualityTier } from '../quality';
+import { reducedMotion } from '../reducedMotion';
 import { GRASS_Y, buildStadiumModel } from '../stadium/model';
 import { buildSurroundings, skyTexture } from '../stadium/scenery';
 import { MatchCamera, type CameraKey } from './cameras';
@@ -199,7 +200,7 @@ export function createMatchView(container: HTMLElement, opts: MatchViewOptions):
     },
     anisotropy: Math.min(renderer.capabilities.getMaxAnisotropy(), tier.detail >= 2 ? 8 : 4),
     shadows,
-    animate: true,
+    animate: !reducedMotion(),
   });
   model.update(opts.scene.ground);
   const assets = new Assets(renderer);
@@ -387,6 +388,7 @@ export function createMatchView(container: HTMLElement, opts: MatchViewOptions):
 
   let lastTime = performance.now();
   let sinceBoards = 0;
+  let sinceFrame = 0;
   let frames = 0;
   let fpsFrom = lastTime;
   let fps = 0;
@@ -401,17 +403,21 @@ export function createMatchView(container: HTMLElement, opts: MatchViewOptions):
     const dt = Math.min(0.1, (t - lastTime) / 1000);
     lastTime = t;
     sinceBoards += dt;
+    sinceFrame += dt;
     if (lost) return;
     if (fresh && latest) {
       applyFrame(latest);
       fresh = false;
       dirty = true;
+      sinceFrame = 0;
     } else if (marksDirty && latest) {
       marks.update(latest);
       marksDirty = false;
       dirty = true;
     }
     const easing = cam.tick(dt);
+    // A paused match goes still: the boards and the rain stop, and nothing is drawn until something changes.
+    if (sinceFrame > tuning.still.after && !dirty && !easing) return;
     const stands = model.tick(dt);
     const air = weather.tick(dt, camera, renderer.getDrawingBufferSize(bufferSize).y);
     const boards = (stands || air) && sinceBoards >= 1 / 30;

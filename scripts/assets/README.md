@@ -19,7 +19,7 @@ The output is:
 
 | File | What it holds |
 | --- | --- |
-| `props.glb` | Every prop as a named root node. Meshopt geometry, KTX2 textures. |
+| `props.glb` | Every prop as a named root node. Meshopt geometry, KTX2 textures. The last step, `slim-props.mjs`, thins the meshes and halves the textures you never see close up. |
 | `people.glb` | Two base bodies and a few hairstyles on one shared rig (the bodies are then replaced by the visitors' MakeHuman people, below). |
 | `anims.glb` | Only the animation clips the office plays, with no mesh. |
 | `*.ktx2` | Carpet, parquet and wall textures (colour, normal, AO/rough/metal). |

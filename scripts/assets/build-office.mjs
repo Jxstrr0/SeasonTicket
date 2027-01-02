@@ -25,6 +25,7 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, mergeDocuments, prune, resample, textureCompress, unpartition } from '@gltf-transform/functions';
 import sharp from 'sharp';
+import { slimProps } from './slim-props.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(process.argv[2] ?? '');
@@ -111,6 +112,7 @@ async function finish(doc, out, { size, normalSize }) {
 async function buildProps() {
   const doc = await mergeAs(PROPS.map((id) => ({ name: id, file: join(SRC, 'ph', id, `${id}.gltf`) })));
   await finish(doc, join(OUT, 'props.glb'), { size: 512, normalSize: 256 });
+  await slimProps(join(OUT, 'props.glb'));
 }
 
 async function buildPeople() {

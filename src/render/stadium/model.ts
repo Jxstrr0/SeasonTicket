@@ -1036,7 +1036,7 @@ export function buildStadiumModel(tier: TierSettings, opts: StadiumModelOptions)
         jumpTime.value += dt * jumpRate * Math.PI;
         moving = true;
       }
-      if (selected && overlays.length > 0) {
+      if (animate && selected && overlays.length > 0) {
         highlight.opacity = 0.14 + 0.18 * (0.5 + 0.5 * Math.sin(time * 4));
         moving = true;
       }
@@ -1053,6 +1053,7 @@ export function buildStadiumModel(tier: TierSettings, opts: StadiumModelOptions)
       return moving;
     },
     jump(seconds, height, rate) {
+      if (!animate) return;
       jumpLeft = jumpFor = Math.max(0.1, seconds);
       jumpHeight = height;
       jumpRate = rate;
