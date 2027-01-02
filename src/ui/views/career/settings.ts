@@ -60,7 +60,7 @@ export function renderPlayCounts(): string {
       <button type="button" class="${cls('seg', on && 'on')}" data-action="set-analytics" data-on="1" aria-pressed="${on}">On</button>
       <button type="button" class="${cls('seg', !on && 'on')}" data-action="set-analytics" data-on="0" aria-pressed="${!on}">Off</button>
     </div>
-    <p class="muted small">Counts which parts of the game get played, so the next update fixes the right thing. No cookies, nothing that says who you are, and never your save, your codes or anything you type. <a class="link" href="https://longlight.games/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
+    <p class="muted small">Counts which parts of the game get played, and whether matches ran smoothly, okay or slowly at your graphics quality, so the next update fixes the right thing. No cookies, nothing that says who you are, and never your save, your codes or anything you type. <a class="link" href="https://longlight.games/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
 }
 
 /**

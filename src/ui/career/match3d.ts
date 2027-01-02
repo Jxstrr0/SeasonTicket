@@ -210,7 +210,7 @@ export class Match3D {
     });
   }
 
-  /** Shows or hides the frame-rate readout (frames drawn a second, and the longest wait). */
+  /** Shows or hides the frame-rate readout (frames drawn a second, the longest wait, and the quality tier). */
   showFps(on: boolean): void {
     clearInterval(this.fpsTimer);
     this.fpsTimer = 0;
@@ -219,7 +219,7 @@ export class Match3D {
     this.fpsTimer = window.setInterval(() => {
       const s = this.ready ? this.handle?.stats() : null;
       this.fps.hidden = !s;
-      if (s) this.fps.textContent = `${Math.round(s.fps)} fps · ${Math.round(s.worstMs)} ms`;
+      if (s) this.fps.textContent = `${Math.round(s.fps)} fps · ${Math.round(s.worstMs)} ms${this.tier ? ` · ${this.tier}` : ''}`;
     }, 1000);
   }
 

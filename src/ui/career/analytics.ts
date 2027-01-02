@@ -7,6 +7,8 @@
  * is written here. No screen recordings and no autocapture.
  *
  * What a note may carry: its name, the game version, the kind of device and a few plain facts
+ * (since 1.19.1.0 a finished week and the page-away note also say how smoothly the matches ran, as
+ * one word from `smooth.ts`, and the graphics quality as one word)
  * (`cleanProps` lets through numbers, true or false and short plain words only). Never a save, a
  * save code, a cloud code, a club or player name, anything typed, or an id.
  *
@@ -17,8 +19,10 @@
  * The studio's privacy page (https://longlight.games/privacy.html) says all of this in plain words:
  * keep the two in step. Kept free of heavy imports so the first load stays small.
  */
+import { loadQuality } from '../../render/quality';
 import { ON_ITCH } from '../onItch';
 import { GAME_VERSION } from './report';
+import { visitSmooth } from './smooth';
 
 /** PostHog's public project token: it can only send notes, never read them. */
 const TOKEN = 'phc_pu8YscfDveLzvjrL9YFFZUVsnMKpKj5unJZwBQKvpbAP';
@@ -194,7 +198,8 @@ export function startAnalytics(): void {
     if (document.visibilityState === 'hidden') send(true);
   });
   window.addEventListener('pagehide', () => {
-    track('$pageleave');
+    // How smoothly the matches ran this visit (one word, or left out) and the graphics quality.
+    track('$pageleave', { ...visitSmooth(), tier: loadQuality() });
     send(true);
   });
   track('$pageview', {});

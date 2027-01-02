@@ -270,11 +270,12 @@ export function storeRadio(on: boolean): void {
   }
 }
 
-/** The frame-rate readout on the 3D match (Stage 5.6), per device. */
+/** The frame-rate readout on the 3D match (Stage 5.6), per device. `?fps=1` in the address shows it for that visit and stores nothing. */
 const FPS_KEY = 'seasonticket.fps';
 
 export function loadShowFps(): boolean {
   try {
+    if (new URLSearchParams(globalThis.location?.search ?? '').get('fps') === '1') return true;
     return globalThis.localStorage?.getItem(FPS_KEY) === '1';
   } catch {
     return false;
