@@ -7,7 +7,7 @@
       "date": "2027-01-02",
       "lines": [
         "Add ?fps=1 to the game's address to see the frame rate and graphics quality on the 3D match.",
-        "The anonymous play counts now say whether matches ran smoothly, okay or slowly, as one word. Nothing else is new in them."
+        "The anonymous play counts now also say whether matches ran smoothly, okay or slowly, and which graphics quality was on."
       ]
     },
     {
