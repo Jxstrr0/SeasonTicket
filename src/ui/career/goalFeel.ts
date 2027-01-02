@@ -4,12 +4,9 @@
  * reaches the screen (Atmosphere.onGoal). Numbers are in atmosphere.json (`goalFeel`).
  */
 import tuning from '../../data/tuning/atmosphere.json';
+import { reducedMotion } from '../../render/reducedMotion';
 
 const T = tuning.goalFeel;
-
-export function reducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /** The banner's first line, from your side's view, with the score after the goal. */
 export function goalHeadline(ours: boolean, forUs: number, against: number): string {

@@ -8,6 +8,7 @@
  * so it never holds a graphics context the office or the match needs.
  */
 import type { QualityTier } from '../../render/quality';
+import { reducedMotion } from '../../render/reducedMotion';
 import type { StadiumSnapshot } from '../../render/stadium/types';
 import type { TitleSceneHandle } from './titleScene';
 
@@ -62,7 +63,7 @@ export function setTitleBackdrop(on: boolean, tier: QualityTier | null = null, g
   const el = ensureRoot();
   el.classList.add('on');
   document.documentElement.classList.add('has-title-backdrop');
-  if (!tier || prefersStill()) {
+  if (!tier || reducedMotion()) {
     dropScene();
     return;
   }
@@ -73,10 +74,6 @@ export function setTitleBackdrop(on: boolean, tier: QualityTier | null = null, g
     wanted = { tier, ground };
   }
   void startScene(el);
-}
-
-function prefersStill(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 async function startScene(el: HTMLDivElement): Promise<void> {

@@ -4,6 +4,8 @@
  * start-up steps and fades it away once the title screen is drawn underneath, so the page
  * goes straight from loading to the title (or the studio card) with no blank moment.
  */
+import { reducedMotion } from '../render/reducedMotion';
+
 const FADE_MS = 350;
 
 function bootEl(): HTMLElement | null {
@@ -20,7 +22,7 @@ export function bootDone(): void {
   const el = bootEl();
   if (!el || el.classList.contains('boot-out')) return;
   bootStep(1);
-  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = reducedMotion();
   // Two frames: the title screen paints underneath first, then the cover lifts off it.
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {

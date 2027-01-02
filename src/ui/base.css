@@ -12,7 +12,7 @@
   --draw: #95a199;
   --loss: #ef5b5b;
   --yellow: #f2d74e;
-  --red: #e5484d;
+  --alarm: #c8353b; /* red under white words */
   --error: #ff8a8a;
   --warn: #f2a33a;
   --pitch: #1d5a3c;
@@ -210,9 +210,10 @@ h1, h2, h3, .card-title, .masthead h1 { font-family: var(--display); font-weight
 
 .form { display: inline-flex; gap: 4px; vertical-align: middle; }
 .dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+/* A shape each, so a run of results reads without telling red from green: full, a bar, a ring. */
 .dot.win { background: var(--win); box-shadow: none; }
-.dot.draw { background: var(--draw); box-shadow: none; }
-.dot.loss { background: var(--loss); box-shadow: none; }
+.dot.draw { height: 4px; align-self: center; border-radius: 2px; background: var(--draw); box-shadow: none; }
+.dot.loss { box-shadow: inset 0 0 0 2.5px var(--loss); }
 
 /* --------------------------------------------------------------- Results */
 .week-picker { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -276,7 +277,7 @@ h1, h2, h3, .card-title, .masthead h1 { font-family: var(--display); font-weight
 .ev-goal .ev-min { color: var(--accent); }
 .ev-yellow .ev-min, .ev-red .ev-min { font-weight: 700; color: #0f2418; border-radius: 4px; text-align: center; }
 .ev-yellow .ev-min { background: var(--yellow); }
-.ev-red .ev-min { background: var(--red); color: #fff; }
+.ev-red .ev-min { background: var(--alarm); color: #fff; }
 .ev-period { color: var(--muted); font-size: 0.9rem; }
 
 /* -------------------------------------------------------------- Playoffs */
@@ -355,7 +356,7 @@ h1, h2, h3, .card-title, .masthead h1 { font-family: var(--display); font-weight
 }
 .btn-primary { background: var(--accent); color: #0f2418; }
 .btn-big { width: 100%; min-height: 56px; font-size: 1.15rem; margin-top: 12px; }
-button.armed, .btn-secondary.armed { background: var(--loss); color: #fff; border-color: transparent; }
+button.armed, .btn-secondary.armed { background: var(--alarm); color: #fff; border-color: transparent; }
 .btn-secondary.on { background: rgba(140, 199, 255, 0.2); border-color: var(--accent-2); }
 .badge {
   display: inline-flex;
@@ -462,9 +463,8 @@ label .field { color: var(--text); }
 @media (min-width: 720px) { .hide-narrow { display: table-cell; } }
 
 .flags { white-space: nowrap; }
-.flag { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; vertical-align: 1px; }
-.flag-injury { background: var(--loss); color: #fff; }
-.flag-ban { background: var(--red); color: #fff; }
+.flag { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; vertical-align: 1px; }
+.flag-injury, .flag-ban { background: var(--alarm); color: #fff; }
 .flag-yellow { background: var(--yellow); color: #0f2418; }
 .flag-home { background: rgba(140, 199, 255, 0.2); color: var(--accent-2); }
 .flag-loan { background: rgba(255, 255, 255, 0.14); color: var(--text); }
@@ -575,7 +575,6 @@ label .field { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .mrow::after, .mfold-head::after { transition: none; } }
 .settings-screen > .flash { max-width: 560px; margin: 0 auto 12px; }
 
-/* Eight tabs do not fit a phone: they scroll sideways instead. */
 .career-tabs {
   overflow-x: auto;
   scrollbar-width: none;
@@ -586,6 +585,26 @@ label .field { color: var(--text); }
 .career-tabs::-webkit-scrollbar { display: none; }
 .career-tabs .tab { flex: 1 0 auto; max-width: none; padding: 10px 14px; white-space: nowrap; }
 .career-tabs .tab .badge { margin-left: 4px; }
+/* Sideways on a phone all eleven fit in one row, so none hides off the edge. */
+@media (max-width: 960px) { .career-tabs { gap: 0; } .career-tabs .tab { padding: 10px 6px; font-size: 0.92rem; } }
+@media (max-width: 760px) { .career-tabs .tab { padding: 10px 3px; font-size: 0.8rem; } .career-tabs .tab .badge { margin-left: 2px; } }
+/* Upright they stand in two rows at the bottom, under the thumb. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .career-tabs {
+    position: fixed;
+    z-index: 15;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-wrap: wrap;
+    padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+    background: #09100c;
+  }
+  .career-tabs .tab { flex: 1 0 16.6%; min-width: 0; padding: 0; border-radius: 0; border-top: 3px solid transparent; border-bottom: 0; }
+  .career-tabs .tab.active { border-top-color: var(--accent); }
+}
 
 .flash {
   display: flex;
@@ -702,9 +721,9 @@ label .field { color: var(--text); }
 .slot.empty { border-style: dashed; color: var(--muted); }
 .slot.out { border-color: var(--loss); }
 .slot:disabled { opacity: 1; }
-.slot-pos { font-size: 0.68rem; color: var(--accent); }
+.slot-pos { font-size: 0.75rem; color: var(--accent); }
 .slot-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
-.slot-ovr { font-size: 0.7rem; color: var(--muted); }
+.slot-ovr { font-size: 0.75rem; color: var(--muted); }
 
 .pick-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 360px; overflow-y: auto; }
 .pick {
@@ -741,7 +760,7 @@ label .field { color: var(--text); }
 .dials { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
 .dial-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-bottom: 4px; font-weight: 600; }
 .dial-head .small { font-weight: 400; }
-.dial-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.dial-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
 .dial-step { min-width: 0; padding: 6px 0; background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid rgba(255, 255, 255, 0.12); }
 .dial-step.on { background: var(--accent); color: #0f2418; border-color: transparent; }
 .takers { margin-top: 8px; }
@@ -863,7 +882,7 @@ label .field { color: var(--text); }
 
 /* ------------------------------------------------------------ HQ Office */
 /* The 3D office fills the screen behind the hub frame (top bar and tabs). */
-#office-layer { position: fixed; inset: 0; z-index: 0; display: none; overflow: hidden; background: var(--bg); }
+#office-layer { position: fixed; inset: 0 0 var(--tabs-h, 0px); z-index: 0; display: none; overflow: hidden; background: var(--bg); }
 #office-layer.on { display: block; }
 #ui-layer { position: relative; z-index: 1; }
 body.office-mode { overflow: hidden; overscroll-behavior: none; }
@@ -944,6 +963,7 @@ body.office-mode .topbar { backdrop-filter: none; }
 .st-plan { display: block; width: 100%; max-width: 440px; height: auto; margin: 4px auto 8px; touch-action: manipulation; user-select: none; }
 .st-part { cursor: pointer; }
 .st-part:focus { outline: none; }
+.st-part:focus-visible > rect:first-child { stroke: var(--accent-2); stroke-width: 1.5px; }
 .st-part:active > rect:first-child { fill: rgba(237, 224, 188, 0.12); }
 .st-label { font-size: 4.2px; font-weight: 700; fill: rgba(255, 255, 255, 0.92); paint-order: stroke; stroke: rgba(0, 0, 0, 0.55); stroke-width: 0.9px; pointer-events: none; }
 .st-compass path { fill: var(--accent); }
@@ -951,7 +971,7 @@ body.office-mode .topbar { backdrop-filter: none; }
 .st-bar { height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.1); }
 .st-bar span { display: block; height: 100%; background: linear-gradient(90deg, #f2a33a, var(--accent)); }
 .st-price { text-align: right; font-variant-numeric: tabular-nums; }
-.st-option.off { opacity: 0.6; }
+.st-option.off { opacity: 0.8; }
 .st-option p { margin: 6px 0 0; }
 .st-option .row-actions { margin-top: 8px; }
 .st-sub { margin-top: 14px; }
@@ -1304,9 +1324,9 @@ body.office-mode .topbar { backdrop-filter: none; }
   position: fixed;
   z-index: 30;
   left: max(12px, env(safe-area-inset-left));
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--tabs-h, 0px));
   width: min(380px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px - var(--tabs-h, 0px));
   overflow-y: auto;
   padding: 12px 14px;
   border-radius: var(--radius);
@@ -1315,7 +1335,7 @@ body.office-mode .topbar { backdrop-filter: none; }
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   animation: tip-in 0.2s ease-out;
 }
-.shell::after { content: ''; display: block; height: var(--tip-h, 0px); }
+.shell::after { content: ''; display: block; height: calc(var(--tip-h, 0px) + var(--tabs-h, 0px)); }
 .tip-title { font-weight: 700; color: var(--accent); }
 .tip-card p { margin: 4px 0 10px; font-size: 0.92rem; line-height: 1.4; }
 .tip-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1369,7 +1389,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .update-bar {
   position: fixed;
   left: 50%;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--tabs-h, 0px));
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
@@ -1473,7 +1493,7 @@ button.title-main .small { font-weight: 600; opacity: 0.8; }
   .title-extras .daily-btn { min-height: 48px; }
   .title-shared { gap: 5px; margin-top: 5px; }
   .title-shared button { min-height: 46px; }
-  .title-foot { margin-top: 0; font-size: 0.72rem; }
+  .title-foot { margin-top: 0; font-size: 0.75rem; }
 }
 @media (orientation: landscape) and (min-width: 600px) and (max-height: 375px) {
   .has-title-backdrop .title-screen .tagline { display: none; }

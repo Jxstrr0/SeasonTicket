@@ -12,6 +12,10 @@
     "towers": 2.2,
     "towersFrom": [-60, 60, 150]
   },
+  "still": {
+    "_about": "A paused match stops drawing after this many seconds (longer than the crowd's jump for a goal), to spare the battery. Any touch, camera change or play starts it again.",
+    "after": 8.5
+  },
   "camera": {
     "_about": "The broadcast camera sits on a gantry just in front of the main stand (its front wall is at z 40) and pans to follow the ball. hfov is the horizontal field of view it keeps on any screen shape (the vertical one is clamped to minVfov-maxVfov). follow is the share of the ball's x the camera body moves; the aim follows the ball fully, out to maxX. lookZ is the share of the ball's z the aim takes. damping is how quickly it catches up (higher is snappier).",
     "height": 20,

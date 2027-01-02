@@ -117,6 +117,7 @@ import { HUB_TABS, LIVE_SPEEDS, MARKET_PAGE, PITCH_SPEEDS, STADIUM_PICKS, initia
 import { checkSupporter, onSupporter } from './supporter';
 import { setAnalytics, track } from './analytics';
 import { safeColor } from '../html';
+import { reducedMotion } from '../../render/reducedMotion';
 import { MAX_TRIES, dailyKey, dailyNumber, resultOf, rescueTry, scoreFor, type Rescue } from '../../game/daily';
 import { dailyStreak, finishDay, loadDaily, resultWord, shareText, startDay } from './daily';
 
@@ -362,7 +363,10 @@ export class CareerApp {
     // The click comes right after the button is up: let it land first.
     for (const up of ['pointerup', 'pointercancel']) window.addEventListener(up, () => window.setTimeout(() => (this.pressedAt = -Infinity), 0));
     // Turning the phone changes how tall the top bar is.
-    window.addEventListener('resize', () => this.syncOffice());
+    window.addEventListener('resize', () => {
+      this.measureTopBar();
+      this.syncOffice();
+    });
     root.addEventListener('submit', (e) => this.onSubmit(e));
     root.addEventListener('input', (e) => this.onDraft(e));
     root.addEventListener('change', (e) => this.onChange(e));
@@ -852,6 +856,14 @@ export class CareerApp {
   private measureTopBar(): void {
     const bar = this.uiLayer.querySelector<HTMLElement>('.topbar');
     if (bar) document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
+    // On an upright phone the tabs are pinned to the bottom: what else sits down there moves up by their height.
+    document.documentElement.style.setProperty('--tabs-h', `${this.pinnedTabs()}px`);
+  }
+
+  /** How tall the tabs are while they are pinned to the bottom of an upright phone, else 0. */
+  private pinnedTabs(): number {
+    const tabs = this.uiLayer.querySelector<HTMLElement>('.career-tabs');
+    return tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.offsetHeight : 0;
   }
 
   /** A tap on the 3D stadium picks that part, like the chips do. */
@@ -871,7 +883,7 @@ export class CareerApp {
     const panel = this.uiLayer.querySelector<HTMLElement>(what);
     if (!panel) return;
     if (panel.getBoundingClientRect().top > window.innerHeight * 0.6) {
-      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const smooth = !reducedMotion();
       panel.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     }
   }
@@ -907,9 +919,9 @@ export class CareerApp {
     if (ui.inOffice && !this.officeTier()) ui.inOffice = false;
     const on = !!career && ui.screen === 'hub' && ui.inOffice;
     if (on) {
-      // The room starts below the top bar and tabs, so no label hides under them.
-      const tabs = this.uiLayer.querySelector('.career-tabs');
-      this.officeLayer.style.top = tabs ? `${Math.round(tabs.getBoundingClientRect().bottom)}px` : '0';
+      // The room fills what the top bar and tabs leave free, so no label hides under them.
+      const above = this.uiLayer.querySelector(this.pinnedTabs() ? '.topbar' : '.career-tabs');
+      this.officeLayer.style.top = above ? `${Math.round(above.getBoundingClientRect().bottom)}px` : '0';
     }
     this.office.sync(on ? career : null, on ? this.officeTier() : null, this.ui.radio);
     // The crowd drifts in through the window on a home match week.
